@@ -1,22 +1,71 @@
 const contactEmail = "fenrirswakeig@gmail.com";
 const calendarFrame = document.querySelector(".calendar-card__frame");
-const calendarUrl = new URL("https://calendar.google.com/calendar/embed");
 
-calendarUrl.search = new URLSearchParams({
-  src: contactEmail,
-  ctz: "Asia/Kolkata",
-  mode: "MONTH",  // Show current month view only
-  showTitle: "0",
-  showTabs: "0",
-  showPrint: "0",
-  showCalendars: "0",
-  showTz: "0",
-  bgcolor: "#0b0b0b",
-}).toString();
+const THEME_KEY = "unbound-wolf-theme";
+const DARK = "dark";
+const LIGHT = "light";
 
-if (calendarFrame) {
-  calendarFrame.src = calendarUrl.toString();
-  calendarFrame.title = `Upcoming rides and events for ${contactEmail}`;
+function getSystemTheme() {
+  return window.matchMedia("(prefers-color-scheme: light)").matches ? LIGHT : DARK;
+}
+
+function getStoredTheme() {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === DARK || stored === LIGHT) return stored;
+  } catch (_) {
+    // localStorage unavailable — fall through
+  }
+  return null;
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.querySelector('meta[name="theme-color"]').content =
+    theme === LIGHT ? "#f4ead7" : "#0b0b0b";
+
+  const toggle = document.querySelector(".theme-toggle");
+  if (toggle) {
+    const isLight = theme === LIGHT;
+    toggle.setAttribute("aria-pressed", String(isLight));
+    toggle.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+    toggle.querySelector(".theme-toggle__icon").textContent = isLight ? "🌙" : "☀️";
+    toggle.querySelector(".theme-toggle__label").textContent = isLight ? "Dark" : "Light";
+  }
+
+  updateCalendarTheme(theme);
+
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (_) {
+    // localStorage unavailable — ignore
+  }
+}
+
+function updateCalendarTheme(theme) {
+  const bgColor = theme === LIGHT ? "#ffffff" : "#0b0b0b";
+  const url = new URL("https://calendar.google.com/calendar/embed");
+  url.search = new URLSearchParams({
+    src: contactEmail,
+    ctz: "Asia/Kolkata",
+    mode: "MONTH",
+    showTitle: "0",
+    showTabs: "0",
+    showPrint: "0",
+    showCalendars: "0",
+    showTz: "0",
+    bgcolor: bgColor,
+  }).toString();
+
+  if (calendarFrame) {
+    calendarFrame.src = url.toString();
+  }
+}
+
+function initTheme() {
+  const stored = getStoredTheme();
+  const theme = stored || getSystemTheme();
+  setTheme(theme);
 }
 
 document.querySelector("#current-year").textContent = String(new Date().getFullYear());
@@ -116,3 +165,23 @@ document.addEventListener("click", (event) => {
     closeHotspots();
   }
 });
+
+// Theme toggle
+const themeToggle = document.querySelector(".theme-toggle");
+themeToggle.addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme");
+  const next = current === LIGHT ? DARK : LIGHT;
+  setTheme(next);
+});
+
+// Listen for system theme changes (only if no manual override stored)
+window
+  .matchMedia("(prefers-color-scheme: light)")
+  .addEventListener("change", (event) => {
+    if (!getStoredTheme()) {
+      setTheme(event.matches ? LIGHT : DARK);
+    }
+  });
+
+// Initialize theme on load
+initTheme();
