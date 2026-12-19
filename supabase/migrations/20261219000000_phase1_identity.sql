@@ -124,14 +124,17 @@ as $$
   )
 $$;
 
-create or replace function public.tier_rank(slug text)
+create or replace function public.tier_rank(target_slug text)
 returns int
 language sql
 stable
 security definer
 set search_path = public, pg_temp
 as $$
-  select coalesce((select t.rank from public.tiers t where t.slug = slug), -1)
+  select coalesce(
+    (select t.rank from public.tiers t where t.slug = target_slug),
+    -1
+  )
 $$;
 
 create or replace function public.has_tier(min_slug text)

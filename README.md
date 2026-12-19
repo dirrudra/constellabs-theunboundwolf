@@ -42,12 +42,16 @@ The frontend ships fully working without a database:
 To go live with real member auth:
 
 1. **Create a Supabase project** (free tier is enough) at <https://supabase.com>.
-2. **Run the migration** in the Supabase SQL editor:
-   `supabase/migrations/20261219000000_phase1_identity.sql`.
-   It creates `tiers`, `profiles`, `memberships`, `email_subscribers`,
+2. **Run the migrations** in the Supabase SQL editor, in filename order:
+   - `supabase/migrations/20261219000000_phase1_identity.sql`
+   - `supabase/migrations/20261219000001_phase1_fix_tier_rank.sql`
+
+   They create `tiers`, `profiles`, `memberships`, `email_subscribers`,
    `contributions`, the public gallery view, RLS policies, and the
    `on_auth_user_created` trigger that gives every new user a profile, rider
-   number (`UW-0001`, …), a Free membership, and a mailing-list row.
+   number (`UW-0001`, …), a Free membership, and a mailing-list row. The second
+   file is idempotent and also cleans up the temporary `phase1-check@…` test
+   member.
 3. **Copy two public values** from Supabase → Project Settings → API into
    `public/config.json` (already pre-filled for project
    `dxmqrjugrinjtcwimszm`):
