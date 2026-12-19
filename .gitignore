@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local development
+.run/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
