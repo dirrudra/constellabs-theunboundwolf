@@ -1,7 +1,9 @@
 # The Unbound Wolf
 
-A static, mobile-first community homepage for riders, art, culture, and travel.
-Built with Vite and vanilla JavaScript; there is no application backend.
+A mobile-first community homepage for riders, art, culture, and travel, built with
+Vite and vanilla JavaScript. The public site stays open; a Supabase-backed member
+layer adds Free-tier signup, a rotating members gallery, and the member identity
+that future tiers (Sled Dogs, Army Dogs, Track Dogs) will hang off.
 
 ## Local development
 
@@ -22,13 +24,94 @@ Run a production build with `npm run build`.
 
 The homepage embeds the calendar for `fenrirswakeig@gmail.com` in read-only mode.
 For visitors to see events, share that calendar publicly in Google Calendar's
-settings. Do not put private event details in a public calendar.
+settings ("See all event details", not "Make changes"). Do not put private event
+details in a public calendar.
 
 Ride and contact links open an email to `fenrirswakeig@gmail.com` for now. Replace
 those with a Google Form URL when the form has been created.
+
+## Members / Phase 1 setup
+
+The frontend ships fully working without a database:
+
+- **Gallery:** shows seven placeholder faces (initials cards) until real members
+  opt into the gallery.
+- **Join modal:** opens from "Join the Pack" and explains that signup is opening
+  shortly if Supabase keys are not configured.
+
+To go live with real member auth:
+
+1. **Create a Supabase project** (free tier is enough) at <https://supabase.com>.
+2. **Run the migration** in the Supabase SQL editor:
+   `supabase/migrations/20261219000000_phase1_identity.sql`.
+   It creates `tiers`, `profiles`, `memberships`, `email_subscribers`,
+   `contributions`, the public gallery view, RLS policies, and the
+   `on_auth_user_created` trigger that gives every new user a profile, rider
+   number (`UW-0001`, …), a Free membership, and a mailing-list row.
+3. **Copy two public values** from Supabase → Project Settings → API into
+   `public/config.json`:
+
+   ```json
+   {
+     "supabaseUrl": "https://YOUR-PROJECT.supabase.co",
+     "supabaseAnonKey": "YOUR-ANON-PUBLIC-KEY",
+     "whatsappInviteUrl": "",
+     "features": {
+       "joinEnabled": true,
+       "galleryFromDb": true
+     }
+   }
+   ```
+
+   `whatsappInviteUrl` is optional. When set, the post-signup "Join the WhatsApp
+   community" button opens that group invite; when empty it falls back to email.
+4. **Configure Supabase Auth** (Authentication → Providers → Email):
+   - Enable the Email provider.
+   - For the lowest-friction launch, disable "Confirm email" (otherwise members
+     must click a confirmation link before signing in).
+   - Set the Site URL and Redirect URLs to `https://theunboundwolf.com` (and add
+     `https://constellabs-theunboundwolf.vercel.app` for previews).
+5. **Commit and push.** Vercel redeploys automatically.
+
+### Why `public/config.json` instead of `.env`
+
+The site deliberately avoids build-time `.env` files. `src/config.js` fetches
+`/config.json` at runtime with caching disabled, so the repo stays free of
+environment files and the same build works everywhere. Everything in
+`public/config.json` is public by design: the Supabase **anon** key is safe to
+ship in a browser as long as RLS is enabled (the migration does this). Never put
+the Supabase **service_role** key, database password, or any private secret in
+`config.json` or anywhere under `src/` or `public/`.
+
+### What Free tier includes
+
+Free is the only live tier. Signing up creates the member identity and unlocks:
+
+- WhatsApp community invite
+- Mailing list with invites to every trip
+- 5% and 10% off future merch
+- Partner offers: Rynox, Axor, Steelbird
+
+Sled Dogs (paid), Army Dogs (earned), and Track Dogs (invite-only) exist in the
+`tiers` table with `is_public = false` and appear in the join modal as locked
+"coming soon" cards. They are not purchasable yet and anonymous visitors cannot
+read their rows through the API.
+
+### Member gallery and photos
+
+`public_member_gallery` exposes only opted-in, active members and only safe
+columns (`handle`, `display_name`, `avatar_url`, `city`, `current_tier`,
+`rider_no`). The site shows up to seven faces, padding with placeholder members
+until seven real members have opted in. There is no avatar upload UI yet; set
+`avatar_url` on a profile (Supabase dashboard or a future profile screen) and
+the gallery will use it automatically. Members choose "Show me in the members
+gallery" during signup, stored as `profiles.show_in_gallery`.
 
 ## Deployment
 
 Configure the Vercel project to use this repository's root as its project
 directory, with `npm run build` as the build command and `dist` as the output
 directory. Connect the custom domain after verifying the Vercel project.
+
+See `docs/backend-architecture.md` for the full auth-as-identity, tier, and
+third-space design that later phases build on.

@@ -1,0 +1,9 @@
+{
+  "supabaseUrl": "",
+  "supabaseAnonKey": "",
+  "whatsappInviteUrl": "",
+  "features": {
+    "joinEnabled": true,
+    "galleryFromDb": true
+  }
+}

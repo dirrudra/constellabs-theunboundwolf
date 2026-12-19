@@ -1,6 +1,9 @@
 # The Unbound Wolf — Auth-as-Identity & Backend Architecture
 
-> Status: design proposal (not yet built).
+> Status: design + Phase 0/1 implemented in this repo. Phase 1 lives in
+> `supabase/migrations/20261219000000_phase1_identity.sql`, `src/auth.js`,
+> `src/config.js`, `public/config.json`, and the Members section of `index.html`.
+> Remaining phases are still a design proposal.
 > Scope: Free-tier launch first; paid/earned tiers scaffolded in data, hidden from UI.
 
 ## 1. Vision — The Third Space
@@ -530,8 +533,8 @@ Separate pipelines, protected branches/environments:
 
 | Phase | Deliverables |
 |---|---|
-| 0. Foundations | Supabase project, `supabase/migrations`, RLS helpers, Auth email templates, runtime config, `.env.example` (server only) |
-| 1. Free tier + gallery | Members section (7 rotating profiles), Join modal, signup/login, trigger + free membership, WhatsApp/mailing/coupon success screen |
+| 0. Foundations | Supabase project, `supabase/migrations`, RLS helpers, Auth email templates, runtime config (`public/config.json`) — **done** |
+| 1. Free tier + gallery | Pack section (7 rotating profiles, padded with placeholders), Join modal, signup/login, trigger + free membership, WhatsApp/mailing/coupon success screen — **done, pending Supabase project keys + SQL migration run** |
 | 2. API skeleton | FastAPI `backend/` (uvicorn), JWT middleware, `/health`, `/public-config`, docker, backend CI |
 | 3. Clubhouse | "The Den" forum (spaces, threads, posts, reactions, reports), Passport profile page, contributions ledger |
 | 4. Paid tier (hidden→live) | Stripe subscription for Sled Dogs, webhook, tier grants, voting, raffles, order history |
@@ -547,5 +550,7 @@ Separate pipelines, protected branches/environments:
 - Whether the forum writes go direct via RLS or exclusively through FastAPI
   (direct is simpler; FastAPI gives rate limits/moderation hooks).
 - Gallery of 7: fixed curated 7 vs rotating through opted-in public members.
+  Current implementation shows up to 7 opted-in members and pads with
+  placeholders until 7 real members exist.
 - Insurance partner and the exact legal terms for bike swaps.
 - Whether to migrate frontend to Next.js when the member portal grows.

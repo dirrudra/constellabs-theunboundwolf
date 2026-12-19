@@ -9,6 +9,7 @@
       content="The Unbound Wolf — riders, art, culture, and travel. Same roads, different horizons."
     />
     <title>The Unbound Wolf — Same roads, different horizons</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -183,7 +184,7 @@
         </div>
       </section>
 
-      <section class="members-section" id="members" aria-labelledby="members-title">
+      <section class="members-section" id="community" aria-labelledby="members-title">
         <div class="members-section__visual" aria-hidden="true">
           <div class="members-section__ring members-section__ring--outer"></div>
           <div class="members-section__ring members-section__ring--inner"></div>
@@ -206,6 +207,37 @@
           <a class="button button--cream" href="mailto:fenrirswakeig@gmail.com?subject=Ride%20with%20The%20Unbound%20Wolf">
             Say hello <span aria-hidden="true">↗</span>
           </a>
+        </div>
+      </section>
+
+      <section class="pack-section section-wrap" id="members" aria-labelledby="pack-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow__dot"></span> THE PACK</p>
+            <h2 id="pack-title">Faces of <em>the pack.</em></h2>
+          </div>
+          <p>Riders who keep the road warm. Seven faces at a time — there’s always room for one more.</p>
+        </div>
+
+        <div class="pack-gallery" data-pack-gallery>
+          <div class="pack-gallery__track" data-pack-track aria-label="Member gallery"></div>
+          <div class="pack-gallery__controls">
+            <button class="pack-gallery__arrow" type="button" data-pack-prev aria-label="Previous members">←</button>
+            <button class="pack-gallery__arrow" type="button" data-pack-next aria-label="Next members">→</button>
+          </div>
+        </div>
+
+        <div class="pack-cta">
+          <div>
+            <p class="eyebrow">NEW TO THE PACK?</p>
+            <p>Start free. Ride first, decide later.</p>
+          </div>
+          <div class="pack-cta__actions">
+            <button class="button button--cream" type="button" data-open-join>
+              Join the Pack <span aria-hidden="true">↗</span>
+            </button>
+            <button class="text-link" type="button" data-open-signin>Already a member? Sign in</button>
+          </div>
         </div>
       </section>
 
@@ -290,6 +322,129 @@
         <span class="closing-cta__star" aria-hidden="true">✦</span>
       </section>
     </main>
+
+    <dialog class="join-modal" id="join-modal" aria-labelledby="join-title">
+      <div class="join-modal__body">
+        <button class="join-modal__close" type="button" data-close-join aria-label="Close">✕</button>
+
+        <p class="eyebrow">THE PACK IS OPEN</p>
+        <h2 id="join-title">Join the <em>pack.</em></h2>
+        <p class="join-modal__intro">
+          Free to join. You get the WhatsApp community, trip invites, merch coupons,
+          and partner offers — no payment, no approval queue.
+        </p>
+
+        <div class="tier-grid" role="radiogroup" aria-label="Membership tiers">
+          <button class="tier-card tier-card--active" type="button" data-tier="free" aria-pressed="true">
+            <span class="tier-card__badge">OPEN NOW</span>
+            <span class="tier-card__name">Free</span>
+            <span class="tier-card__price">₹0</span>
+            <ul>
+              <li>WhatsApp community invite</li>
+              <li>Mailing list + trip invites</li>
+              <li>5% / 10% merch coupons</li>
+              <li>Rynox · Axor · Steelbird offers</li>
+            </ul>
+          </button>
+          <button class="tier-card tier-card--locked" type="button" data-tier="sled_dogs" aria-pressed="false" disabled>
+            <span class="tier-card__badge">COMING SOON</span>
+            <span class="tier-card__name">Sled Dogs</span>
+            <span class="tier-card__price">Paid</span>
+            <ul>
+              <li>Voting rights on trips</li>
+              <li>Monthly raffles</li>
+              <li>Members-only spaces</li>
+            </ul>
+          </button>
+          <button class="tier-card tier-card--locked" type="button" data-tier="army_dogs" aria-pressed="false" disabled>
+            <span class="tier-card__badge">EARNED</span>
+            <span class="tier-card__name">Army Dogs</span>
+            <span class="tier-card__price">Not for sale</span>
+            <ul>
+              <li>Suggest destinations</li>
+              <li>Sponsor locations</li>
+              <li>Lodge &amp; resort contacts</li>
+            </ul>
+          </button>
+          <button class="tier-card tier-card--locked" type="button" data-tier="track_dogs" aria-pressed="false" disabled>
+            <span class="tier-card__badge">BY INVITE</span>
+            <span class="tier-card__name">Track Dogs</span>
+            <span class="tier-card__price">Garage</span>
+            <ul>
+              <li>Showcase your bike</li>
+              <li>Bike-swap access</li>
+              <li>Insurance-backed swaps</li>
+            </ul>
+          </button>
+        </div>
+
+        <form class="join-form" data-join-form novalidate>
+          <div class="join-form__row">
+            <label class="join-form__field"><span class="join-form__label">Name</span>
+              <input name="display_name" type="text" autocomplete="name" required placeholder="Your name" />
+            </label>
+            <label class="join-form__field"><span class="join-form__label">Email</span>
+              <input name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+            </label>
+          </div>
+          <div class="join-form__row">
+            <label class="join-form__field"><span class="join-form__label">Password</span>
+              <input name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="At least 6 characters" />
+            </label>
+            <label class="join-form__field"><span class="join-form__label">WhatsApp <em>(optional)</em></span>
+              <input name="whatsapp" type="tel" autocomplete="tel" placeholder="+91…" />
+            </label>
+          </div>
+          <div class="join-form__row">
+            <label class="join-form__field"><span class="join-form__label">Your bike <em>(optional)</em></span>
+              <input name="bike" type="text" placeholder="Honda H’ness CB350" />
+            </label>
+            <label class="join-form__field"><span class="join-form__label">City <em>(optional)</em></span>
+              <input name="city" type="text" autocomplete="address-level2" placeholder="Pune" />
+            </label>
+          </div>
+          <label class="join-form__check"><input type="checkbox" name="mailing_list" checked /> Send me trip invites and club mail.</label>
+          <label class="join-form__check"><input type="checkbox" name="show_in_gallery" /> Show me in the members gallery.</label>
+          <button class="button button--cream" type="submit">Join free <span aria-hidden="true">↗</span></button>
+          <p class="join-form__note" data-join-note role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="join-success" data-join-success hidden>
+          <span class="join-success__star" aria-hidden="true">✦</span>
+          <h3>Welcome to the pack.</h3>
+          <p data-success-message>Your free rider pass is ready.</p>
+          <div class="join-success__actions">
+            <a class="button button--cream" data-whatsapp-link href="mailto:fenrirswakeig@gmail.com?subject=The%20Unbound%20Wolf%20WhatsApp">
+              Join the WhatsApp community <span aria-hidden="true">↗</span>
+            </a>
+            <button class="text-link" type="button" data-close-join>Back to the road</button>
+          </div>
+          <ul class="join-success__perks">
+            <li><span>MAIL</span> Trip invites land in your inbox.</li>
+            <li><span>MERCH</span> 5% and 10% coupons when the store opens.</li>
+            <li><span>PARTNERS</span> Rynox, Axor, Steelbird offers.</li>
+          </ul>
+        </div>
+
+        <p class="join-modal__switch" data-join-switch>
+          Already a member? <button type="button" class="link-button" data-show-signin>Sign in</button>
+        </p>
+
+        <form class="join-form join-form--signin" data-signin-form hidden novalidate>
+          <div class="join-form__row">
+            <label class="join-form__field"><span class="join-form__label">Email</span>
+              <input name="email" type="email" autocomplete="email" required />
+            </label>
+            <label class="join-form__field"><span class="join-form__label">Password</span>
+              <input name="password" type="password" autocomplete="current-password" required />
+            </label>
+          </div>
+          <button class="button button--cream" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+          <p class="join-form__note" data-signin-note role="status" aria-live="polite"></p>
+          <button type="button" class="link-button" data-show-join>New here? Join free</button>
+        </form>
+      </div>
+    </dialog>
 
     <footer class="site-footer">
       <a class="brand brand--footer" href="#top" aria-label="The Unbound Wolf, back to top">
