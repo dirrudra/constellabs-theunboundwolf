@@ -1,4 +1,4 @@
-const contactEmail = "fenrirswake@gmail.com";
+const contactEmail = "fenrirswakeig@gmail.com";
 const calendarFrame = document.querySelector(".calendar-card__frame");
 const calendarUrl = new URL("https://calendar.google.com/calendar/embed");
 
