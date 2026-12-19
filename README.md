@@ -42,7 +42,9 @@ The frontend ships fully working without a database:
 To go live with real member auth:
 
 1. **Create a Supabase project** (free tier is enough) at <https://supabase.com>.
-2. **Run the migrations** in the Supabase SQL editor, in filename order:
+2. **Run the migrations** in the Supabase SQL editor, in filename order (or,
+   once the GitHub Actions pipeline is configured per `docs/ci-cd.md`, just
+   merge the repo and the `Supabase Migrations` workflow applies them):
    - `supabase/migrations/20261219000000_phase1_identity.sql`
    - `supabase/migrations/20261219000001_phase1_fix_tier_rank.sql`
 
@@ -120,11 +122,44 @@ until seven real members have opted in. There is no avatar upload UI yet; set
 the gallery will use it automatically. Members choose "Show me in the members
 gallery" during signup, stored as `profiles.show_in_gallery`.
 
-## Deployment
+## Deployment, branches, and CI/CD
 
-Configure the Vercel project to use this repository's root as its project
-directory, with `npm run build` as the build command and `dist` as the output
-directory. Connect the custom domain after verifying the Vercel project.
+`main` is meant to be protected: all changes go through a pull request, CI must
+pass, and the repo owner merges. See `docs/ci-cd.md` for the full pipeline and
+setup steps.
+
+- **Frontend (CD):** Vercel Git integration builds every PR as a preview and
+  deploys `https://theunboundwolf.com` on every merge to `main`. No custom
+  deploy workflow is needed. Vercel project settings: repo root as project
+  directory, `npm run build` as build command, `dist` as output directory.
+- **Frontend CI:** `.github/workflows/ci.yml` runs `npm ci`, validates
+  `public/config.json`, and runs the production build on every PR and push to
+  `main`. Add the `Frontend build` check to branch protection (it appears after
+  the first PR run).
+- **Database CD:** `.github/workflows/supabase-migrate.yml` runs
+  `supabase db push` after merges to `main` when anything under
+  `supabase/migrations/` changes, and can be triggered manually. It needs two
+  GitHub repo secrets: `SUPABASE_ACCESS_TOKEN` (personal access token from
+  Supabase) and `SUPABASE_DB_PASSWORD` (the project database password). Never
+  put either in `config.json`.
+
+### One-time branch protection (GitHub UI)
+
+Open `Settings → Branches → Add branch protection rule` (or `Settings → Rules →
+New ruleset`) for `main` and enable:
+
+- Require a pull request before merging; required approvals: **1**.
+- Dismiss stale pull request approvals when new commits are pushed.
+- Require review from Code Owners (the repo has `.github/CODEOWNERS`).
+- Require status checks to pass before merging: add `Frontend build` and
+  require branches to be up to date before merging.
+- Require conversation resolution before merging.
+- Do not allow bypassing the above settings (applies the rule to admins too).
+- Disallow force pushes and deletions.
+
+Once enabled, direct pushes to `main` are rejected for everyone; work happens on
+feature branches and lands only through a merged PR. Merging the PR is the
+release switch for both Vercel and Supabase migrations.
 
 See `docs/backend-architecture.md` for the full auth-as-identity, tier, and
 third-space design that later phases build on.

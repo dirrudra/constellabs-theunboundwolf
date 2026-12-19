@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate public runtime config
+        run: |
+          node -e "const c = JSON.parse(require('fs').readFileSync('public/config.json', 'utf8')); if (!c.supabaseUrl || !c.supabaseAnonKey) { console.error('Missing supabaseUrl or supabaseAnonKey in public/config.json'); process.exit(1); } if (/service_role/i.test(c.supabaseAnonKey) || /^sb_secret_/i.test(c.supabaseAnonKey)) { console.error('Do not put a secret key in public/config.json'); process.exit(1); } console.log('Runtime config OK:', c.supabaseUrl);"
+
+      - name: Build production bundle
+        run: npm run build
