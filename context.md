@@ -13,7 +13,7 @@ rooted in the supplied black, grey, cream, and teal identity.
   keyboard-accessible menu button on mobile.
 - Make hero details interactive on hover, keyboard focus, and tap.
 - Embed the read-only Google Calendar associated with
-  `fenrirswake@gmail.com`; visitors need public calendar access to see events.
+  `fenrirswakeig@gmail.com`; visitors need public calendar access to see events.
 - Use email links as a temporary contact/ride-interest flow until the owner
   provides a Google Form URL.
 - Provide `./scripts/start.sh`, `./scripts/stop.sh`, and `./scripts/status.sh`
