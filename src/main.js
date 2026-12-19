@@ -5,7 +5,7 @@ const calendarUrl = new URL("https://calendar.google.com/calendar/embed");
 calendarUrl.search = new URLSearchParams({
   src: contactEmail,
   ctz: "Asia/Kolkata",
-  mode: "AGENDA",
+  mode: "MONTH",  // Show current month view only
   showTitle: "0",
   showTabs: "0",
   showPrint: "0",
