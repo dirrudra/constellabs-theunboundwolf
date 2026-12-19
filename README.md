@@ -20,11 +20,11 @@ Run a production build with `npm run build`.
 
 ## Google Calendar
 
-The homepage embeds the calendar for `fenrirswake@gmail.com` in read-only mode.
+The homepage embeds the calendar for `fenrirswakeig@gmail.com` in read-only mode.
 For visitors to see events, share that calendar publicly in Google Calendar's
 settings. Do not put private event details in a public calendar.
 
-Ride and contact links open an email to `fenrirswake@gmail.com` for now. Replace
+Ride and contact links open an email to `fenrirswakeig@gmail.com` for now. Replace
 those with a Google Form URL when the form has been created.
 
 ## Deployment
