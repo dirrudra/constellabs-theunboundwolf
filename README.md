@@ -49,12 +49,13 @@ To go live with real member auth:
    `on_auth_user_created` trigger that gives every new user a profile, rider
    number (`UW-0001`, …), a Free membership, and a mailing-list row.
 3. **Copy two public values** from Supabase → Project Settings → API into
-   `public/config.json`:
+   `public/config.json` (already pre-filled for project
+   `dxmqrjugrinjtcwimszm`):
 
    ```json
    {
      "supabaseUrl": "https://YOUR-PROJECT.supabase.co",
-     "supabaseAnonKey": "YOUR-ANON-PUBLIC-KEY",
+     "supabaseAnonKey": "YOUR-ANON-OR-PUBLISHABLE-KEY",
      "whatsappInviteUrl": "",
      "features": {
        "joinEnabled": true,
@@ -63,8 +64,10 @@ To go live with real member auth:
    }
    ```
 
-   `whatsappInviteUrl` is optional. When set, the post-signup "Join the WhatsApp
-   community" button opens that group invite; when empty it falls back to email.
+   The `supabaseAnonKey` field accepts either the legacy `anon` key or the newer
+   `sb_publishable_…` key. `whatsappInviteUrl` is optional. When set, the
+   post-signup "Join the WhatsApp community" button opens that group invite;
+   when empty it falls back to email.
 4. **Configure Supabase Auth** (Authentication → Providers → Email):
    - Enable the Email provider.
    - For the lowest-friction launch, disable "Confirm email" (otherwise members
@@ -73,15 +76,21 @@ To go live with real member auth:
      `https://constellabs-theunboundwolf.vercel.app` for previews).
 5. **Commit and push.** Vercel redeploys automatically.
 
-### Why `public/config.json` instead of `.env`
+### Why `public/config.json` instead of `.env` / `.env.local`
 
 The site deliberately avoids build-time `.env` files. `src/config.js` fetches
 `/config.json` at runtime with caching disabled, so the repo stays free of
 environment files and the same build works everywhere. Everything in
-`public/config.json` is public by design: the Supabase **anon** key is safe to
-ship in a browser as long as RLS is enabled (the migration does this). Never put
-the Supabase **service_role** key, database password, or any private secret in
-`config.json` or anywhere under `src/` or `public/`.
+`public/config.json` is public by design: the Supabase **anon / publishable**
+key is safe to ship in a browser as long as RLS is enabled (the migration does
+this). Never put the Supabase **service_role** / secret key, database password,
+or any private secret in `config.json` or anywhere under `src/` or `public/`.
+
+This is a Vite static site using the browser-only `@supabase/supabase-js`
+client. Supabase's Next.js quickstart (`@supabase/ssr`, `page.tsx`,
+`utils/supabase/server.ts`, `.env.local`, middleware) does not apply here
+because there is no Next.js server; auth sessions are kept in browser storage
+and the public config is fetched at runtime.
 
 ### What Free tier includes
 

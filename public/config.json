@@ -1,6 +1,6 @@
 {
-  "supabaseUrl": "",
-  "supabaseAnonKey": "",
+  "supabaseUrl": "https://dxmqrjugrinjtcwimszm.supabase.co",
+  "supabaseAnonKey": "sb_publishable_ZksL3Ry-RWhlgEFb0086OQ_XOF_wblb",
   "whatsappInviteUrl": "",
   "features": {
     "joinEnabled": true,

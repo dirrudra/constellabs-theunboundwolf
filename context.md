@@ -23,8 +23,8 @@ gatepass).
   Supabase Auth as member identity and triggers creation of a profile, rider
   number, Free membership, and mailing-list entry. Sled Dogs, Army Dogs, and
   Track Dogs are shown as locked "coming soon" cards.
-- Runtime config in `public/config.json` (Supabase URL + anon key, optional
-  WhatsApp invite URL). No build-time `.env` files are used.
+- Runtime config in `public/config.json` (Supabase URL + anon/publishable key,
+  optional WhatsApp invite URL). No build-time `.env` files are used.
 - Email links remain the temporary contact/ride-interest flow until a Google
   Form URL is provided.
 - `./scripts/start.sh`, `./scripts/stop.sh`, and `./scripts/status.sh` manage the
