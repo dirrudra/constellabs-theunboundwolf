@@ -11,13 +11,16 @@ gatepass).
 
 - Vite + vanilla JavaScript static site with a responsive banner navigation on
   desktop and a blade-inspired, keyboard-accessible menu button on mobile.
-- Interactive hero details on hover, keyboard focus, and tap.
+- Interactive hero details on hover, keyboard focus, and tap. The hero bike is
+  an original inline SVG illustration inspired by the H’ness CB350, drawn in the
+  cream/teal palette so it sits flush in the backdrop (no photo card).
 - Read-only Google Calendar embed for `fenrirswakeig@gmail.com`; visitors need
   public calendar access to see events.
-- Public "The Pack" section: a rotating gallery of seven member faces (real
-  opted-in members from Supabase, padded with initial-card placeholders until
-  seven members opt in) plus a "Join the Pack" button opening the membership
-  modal.
+- Public "The Pack" section: a carousel of seven member faces (real opted-in
+  members from Supabase, padded with initial-card placeholders until seven
+  members opt in). Three cards are visible at a time on desktop, rotating
+  automatically through the rest, with 2-up on tablets and 1-up with a peek on
+  phones; plus a "Join the Pack" button opening the membership modal.
 - Membership modal: only the Free tier is live. Free signup (name, email,
   password, optional WhatsApp/bike/city, mailing-list and gallery opt-ins) uses
   Supabase Auth as member identity and triggers creation of a profile, rider

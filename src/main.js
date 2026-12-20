@@ -275,7 +275,7 @@ async function loadGalleryMembers() {
     }
   }
 
-  // Keep seven faces on the wall while the real pack is still forming.
+  // Keep the carousel stocked with seven faces while the real pack is still forming.
   if (fromDb.length >= 7) return fromDb.slice(0, 7);
 
   const taken = new Set(
@@ -300,39 +300,61 @@ async function initPackGallery() {
   const members = await loadGalleryMembers();
   if (signal.aborted) return;
   track.innerHTML = members.map(renderPackCard).join("");
+  track.scrollLeft = 0;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prevButton = document.querySelector("[data-pack-prev]");
+  const nextButton = document.querySelector("[data-pack-next]");
+  const AUTOPLAY_MS = 4200;
+
   let index = 0;
   let timer = null;
+  let hovering = false;
+  let focused = false;
+  let pressing = false;
+  let scrollIdle = null;
+  let resizeFrame = null;
 
-  const stepSize = () => {
-    const card = track.querySelector(".pack-card");
-    if (!card) return 0;
+  const metrics = () => {
+    const cards = track.querySelectorAll(".pack-card");
+    const card = cards[0];
+    if (!card) return { step: 0, maxIndex: 0 };
     const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
-    return card.getBoundingClientRect().width + gap;
+    const step = card.getBoundingClientRect().width + gap;
+    if (!step) return { step: 0, maxIndex: 0 };
+    // Three cards on wide screens, two on tablets, one with a peek on phones.
+    const perView = Math.max(
+      1,
+      Math.min(cards.length, Math.floor((track.clientWidth + gap) / step + 0.01))
+    );
+    return { step, maxIndex: Math.max(0, cards.length - perView) };
   };
 
-  const maxIndex = () => {
-    const step = stepSize();
-    if (!step) return 0;
-    return Math.max(0, Math.ceil((track.scrollWidth - track.clientWidth) / step));
+  const syncControls = (maxIndex) => {
+    const disabled = maxIndex === 0;
+    if (prevButton) prevButton.disabled = disabled;
+    if (nextButton) nextButton.disabled = disabled;
   };
 
   const goTo = (requested) => {
-    const max = maxIndex();
+    const { step, maxIndex } = metrics();
+    syncControls(maxIndex);
+    if (!step || maxIndex === 0) {
+      index = 0;
+      return;
+    }
     let next = requested;
-    if (next > max) next = 0;
-    if (next < 0) next = max;
+    if (next > maxIndex) next = 0;
+    if (next < 0) next = maxIndex;
     index = next;
     track.scrollTo({
-      left: index * stepSize(),
+      left: index * step,
       behavior: reduceMotion ? "auto" : "smooth",
     });
   };
 
-  const advance = () => {
-    goTo(index >= maxIndex() ? 0 : index + 1);
-  };
+  const canAutoplay = () =>
+    !reduceMotion && !hovering && !focused && !pressing && !document.hidden;
 
   const stop = () => {
     if (timer !== null) {
@@ -342,36 +364,143 @@ async function initPackGallery() {
   };
 
   const start = () => {
-    if (reduceMotion) return;
     stop();
-    timer = window.setInterval(advance, 4200);
+    if (!canAutoplay() || metrics().maxIndex === 0) return;
+    timer = window.setInterval(() => goTo(index + 1), AUTOPLAY_MS);
   };
 
-  document.querySelector("[data-pack-prev]")?.addEventListener(
-    "click",
-    () => {
+  const nudge = (direction) => {
+    stop();
+    goTo(index + direction);
+    start();
+  };
+
+  prevButton?.addEventListener("click", () => nudge(-1), { signal });
+  nextButton?.addEventListener("click", () => nudge(1), { signal });
+
+  track.addEventListener(
+    "pointerenter",
+    (event) => {
+      if (event.pointerType !== "mouse") return;
+      hovering = true;
       stop();
-      goTo(index - 1);
-      start();
     },
     { signal }
   );
-  document.querySelector("[data-pack-next]")?.addEventListener(
-    "click",
-    () => {
-      stop();
-      goTo(index + 1);
+  track.addEventListener(
+    "pointerleave",
+    (event) => {
+      if (event.pointerType !== "mouse") return;
+      hovering = false;
       start();
     },
     { signal }
   );
 
-  track.addEventListener("pointerenter", stop, { signal });
-  track.addEventListener("pointerleave", start, { signal });
-  track.addEventListener("focusin", stop, { signal });
-  track.addEventListener("focusout", start, { signal });
-  signal.addEventListener("abort", stop);
+  track.addEventListener(
+    "pointerdown",
+    () => {
+      pressing = true;
+      stop();
+    },
+    { signal }
+  );
+  const endPress = () => {
+    if (!pressing) return;
+    pressing = false;
+    start();
+  };
+  window.addEventListener("pointerup", endPress, { signal });
+  window.addEventListener("pointercancel", endPress, { signal });
 
+  track.addEventListener(
+    "focusin",
+    () => {
+      focused = true;
+      stop();
+    },
+    { signal }
+  );
+  track.addEventListener(
+    "focusout",
+    () => {
+      focused = false;
+      start();
+    },
+    { signal }
+  );
+
+  track.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        nudge(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        nudge(1);
+      }
+    },
+    { signal }
+  );
+
+  track.addEventListener(
+    "scroll",
+    () => {
+      window.clearTimeout(scrollIdle);
+      scrollIdle = window.setTimeout(() => {
+        const { step, maxIndex } = metrics();
+        syncControls(maxIndex);
+        if (step) {
+          index = Math.min(
+            maxIndex,
+            Math.max(0, Math.ceil(track.scrollLeft / step - 0.05))
+          );
+        }
+        start();
+      }, 140);
+    },
+    { passive: true, signal }
+  );
+
+  const realign = () => {
+    stop();
+    const { step, maxIndex } = metrics();
+    syncControls(maxIndex);
+    if (step) {
+      index = Math.min(index, maxIndex);
+      track.scrollTo({ left: index * step, behavior: "auto" });
+    }
+    start();
+  };
+
+  const queueRealign = () => {
+    window.cancelAnimationFrame(resizeFrame);
+    resizeFrame = window.requestAnimationFrame(realign);
+  };
+
+  const resizeObserver =
+    typeof ResizeObserver === "function" ? new ResizeObserver(queueRealign) : null;
+  resizeObserver?.observe(track);
+  window.addEventListener("resize", queueRealign, { signal });
+
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden) stop();
+      else start();
+    },
+    { signal }
+  );
+
+  signal.addEventListener("abort", () => {
+    stop();
+    window.clearTimeout(scrollIdle);
+    window.cancelAnimationFrame(resizeFrame);
+    resizeObserver?.disconnect();
+  });
+
+  syncControls(metrics().maxIndex);
   start();
 }
 

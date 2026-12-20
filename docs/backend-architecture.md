@@ -534,7 +534,7 @@ Separate pipelines, protected branches/environments:
 | Phase | Deliverables |
 |---|---|
 | 0. Foundations | Supabase project, `supabase/migrations`, RLS helpers, Auth email templates, runtime config (`public/config.json`) — **done** |
-| 1. Free tier + gallery | Pack section (7 rotating profiles, padded with placeholders), Join modal, signup/login, trigger + free membership, WhatsApp/mailing/coupon success screen — **done, pending Supabase project keys + SQL migration run** |
+| 1. Free tier + gallery | Pack section (7 profiles, 3-up rotating carousel, padded with placeholders), Join modal, signup/login, trigger + free membership, WhatsApp/mailing/coupon success screen - **done, pending Supabase project keys + SQL migration run** |
 | 2. API skeleton | FastAPI `backend/` (uvicorn), JWT middleware, `/health`, `/public-config`, docker, backend CI |
 | 3. Clubhouse | "The Den" forum (spaces, threads, posts, reactions, reports), Passport profile page, contributions ledger |
 | 4. Paid tier (hidden→live) | Stripe subscription for Sled Dogs, webhook, tier grants, voting, raffles, order history |

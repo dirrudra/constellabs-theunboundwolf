@@ -34,8 +34,10 @@ those with a Google Form URL when the form has been created.
 
 The frontend ships fully working without a database:
 
-- **Gallery:** shows seven placeholder faces (initials cards) until real members
-  opt into the gallery.
+- **Gallery:** a 3-up carousel (2-up on tablets, 1-up with a peek on phones) of
+  seven placeholder faces until real members opt into the gallery.
+- **Hero art:** an original inline SVG line illustration inspired by the H’ness
+  CB350 (not a photo), drawn in the site palette so it blends into the backdrop.
 - **Join modal:** opens from "Join the Pack" and explains that signup is opening
   shortly if Supabase keys are not configured.
 
@@ -114,8 +116,11 @@ read their rows through the API.
 
 `public_member_gallery` exposes only opted-in, active members and only safe
 columns (`handle`, `display_name`, `avatar_url`, `city`, `current_tier`,
-`rider_no`). The site shows up to seven faces, padding with placeholder members
-until seven real members have opted in. There is no avatar upload UI yet; set
+`rider_no`). The carousel shows up to three faces at a time on desktop (two on
+tablets, one with a peek on phones) and auto-rotates through up to seven,
+padding with placeholder members until seven real members have opted in. It
+pauses on hover, touch, focus, and hidden tabs, respects reduced motion, and
+supports arrows, swipe, and keyboard arrows. There is no avatar upload UI yet; set
 `avatar_url` on a profile (Supabase dashboard or a future profile screen) and
 the gallery will use it automatically. Members choose "Show me in the members
 gallery" during signup, stored as `profiles.show_in_gallery`.
