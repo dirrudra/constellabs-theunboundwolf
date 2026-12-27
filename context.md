@@ -46,8 +46,10 @@ gatepass).
 ## Next focus
 
 See `docs/ci-cd.md` for the implemented release pipeline and its one-time
-setup. CI/CD code is in place; the immediate next moves are finishing its
-account setup/first green release and then the light-theme fix.
+setup. CI/CD code is in place; the immediate next step is finishing its
+account setup and first green release. The light-theme contrast pass is
+complete; the next implementation work is Members + Google sign-in, then the
+Drive-backed trip gallery.
 
 **Decisions locked (Dec 2026):**
 
@@ -59,8 +61,8 @@ account setup/first green release and then the light-theme fix.
 - Releases: **GitHub Actions runs `verify → migrate → deploy`**; Vercel Git
   auto-deploy for `main` is turned off (PR previews stay).
 - Google sign-in still uses Supabase Auth (Google provider).
-- Order: CI/CD (wired; finish setup + first green release) → light-theme fix →
-  Members + Google sign-in → Drive-backed trip gallery.
+- Order: CI/CD (wired; finish setup + first green release) → light-theme fix
+  (done) → Members + Google sign-in → Drive-backed trip gallery.
 
 ### 1. Members: real member management
 
@@ -112,22 +114,26 @@ account setup/first green release and then the light-theme fix.
 - Google sign-in OAuth client and Drive-sync service account are two separate
   Google Cloud credentials; neither secret ever reaches the frontend.
 
-### 3. Light-theme contrast pass
+### 3. Light-theme contrast pass (completed)
 
-- Known gaps when switching to light theme:
-  - `.calendar-section` keeps its dark `#101311` background while its heading
-    and description turn dark (`--cream` → `#0b0b0b`) — the reported dark-text-
-    on-dark-background section. The calendar card itself flips light, but its
-    muted intro text uses a cream overlay and the card border is cream-on-cream.
-  - `.hotspot__tip` stays `#101514` with `color: var(--cream)`, which becomes
-    dark text on a dark tooltip in light mode.
-  - `.story-card__art-label` stays cream on the light-theme art backgrounds.
-  - `.about-section` mixes tokens in light mode (`--ink` becomes cream while
-    the eyebrow and rules are still near-black); pick one readable treatment
-    for the teal panel in each theme.
-- Audit every section in both themes at desktop, tablet, and mobile. Prefer
-  semantic surface/text/border tokens over adding more one-off overrides where
-  practical, so future sections don't repeat the bug.
+- `.calendar-section` now switches to the light cream surface in light mode
+  (dark heading/description, light card border, darkened muted intro copy), and
+  `.hotspot__tip` uses a light surface with dark text. Story art labels and
+  muted copy, members compass labels/seal, hero labels/edition/scroll cues, and
+  footer microcopy all have light-mode treatments.
+- `.about-section` stays a deep-teal band in both themes with cream/mint text
+  (`--on-teal` / `--ink` and `#cfece6` accent text), including a visible light
+  focus ring. Hover/focus fills, selection, placeholders, label hints, and
+  locked tier cards were brought to WCAG AA in both themes. Locked tiers no
+  longer rely on whole-card opacity, so their informational text stays legible.
+- Palette: `--teal-deep: #1a5d56` with `--on-teal: #f4ead7` is the stable
+  dark-fill/light-text pair (6.41:1) for hover and active states; light-theme
+  accent text uses `#1f6b62` (5.27:1 on the base cream, at least 4.63:1 on the
+  darker cream and active-tier surfaces).
+- Audited every section in both themes at 1440 / 800 / 390 widths (closed,
+  join modal, mobile menu, hotspot tips, plus hover states) with zero contrast
+  failures or horizontal overflow. Keep using semantic surface/text tokens for
+  future sections instead of one-off overrides.
 
 ### 4. CI/CD: migrations before the frontend deploy (wired; one-time setup pending)
 

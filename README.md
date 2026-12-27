@@ -180,12 +180,13 @@ Until those steps are done, `main` pushes stop before deploy and production
 stays on the last Vercel deployment. The backend/Drive-sync secrets will live
 in their own hosts/environments, never in Vercel or `public/config.json`.
 
-## Next focus (planned — not built yet)
+## Next focus (remaining work)
 
-CI/CD is now wired (see [Release pipeline](#release-pipeline-cicd)); these
-three workstreams are the remaining agreed next focus. Details and the full
-reasoning live in [`context.md`](context.md); the release pipeline design
-lives in [`docs/ci-cd.md`](docs/ci-cd.md).
+CI/CD is wired (see [Release pipeline](#release-pipeline-cicd)) and the
+light-theme contrast pass is complete. These two workstreams are the remaining
+agreed next focus. Details and the full reasoning live in
+[`context.md`](context.md); the release pipeline design lives in
+[`docs/ci-cd.md`](docs/ci-cd.md).
 
 1. **Members — real member management.** A signed-in "Passport" view (rider
    number, tier, join date), self-service profile editing (display name, handle,
@@ -206,11 +207,11 @@ lives in [`docs/ci-cd.md`](docs/ci-cd.md).
    to FastAPI) copies optimized, EXIF-stripped images from the club's Drive
    folder(s) into Supabase Storage and upserts metadata; the site reads only
    Supabase. Google Photos API is not used.
-3. **Light-theme contrast fix.** Several sections still break when switching to
-   light: the Calendar section keeps a dark background while its heading turns
-   dark (the reported bug), hotspot tooltips go dark-on-dark, story art labels
-   go cream-on-light, and the About panel mixes theme tokens. Fix those and
-   audit every section in both themes at desktop, tablet, and mobile.
+
+The light-theme contrast pass is done: every section now switches cleanly
+between dark and light themes, including the Calendar surface, hotspot tips,
+story art labels, the teal About band, locked tier cards, hover states, and
+form hints (audited at desktop, tablet, and mobile in both themes).
 
 ## Deployment
 
