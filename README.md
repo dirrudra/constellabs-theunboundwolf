@@ -169,10 +169,12 @@ commands in [`docs/ci-cd.md`](docs/ci-cd.md)):
 2. Add environment secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
    `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
 3. Confirm the live database matches the two Phase 1 migrations, then baseline
-   the CLI history once:
-   `supabase migration repair 20261219000000 20261219000001 --status applied --remote --yes`.
-4. Re-run **Release** (`workflow_dispatch`) and confirm verify → migrations
-   (no-op) → deploy.
+   the CLI history once — either tick `baseline_phase1` on a manual **Release**
+   run (no local CLI needed) or run
+   `supabase migration repair 20261219000000 20261219000001 --status applied --remote --yes`
+   from a machine with Supabase CLI v3.
+4. Re-run **Release** (`workflow_dispatch`, `baseline_phase1` unchecked if
+   already repaired) and confirm verify → migrations (no-op) → deploy.
 
 Until those steps are done, `main` pushes stop before deploy and production
 stays on the last Vercel deployment. The backend/Drive-sync secrets will live

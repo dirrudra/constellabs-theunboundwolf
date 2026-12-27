@@ -92,7 +92,7 @@ Concurrency: group `production-release`, `cancel-in-progress: false`.
 | Job | Needs | Environment | What it does |
 |---|---|---|---|
 | `verify` | — | — | Calls `verify.yml` (same frontend + local migration checks as CI). |
-| `migrations` | `verify` | `production` | `supabase/setup-cli` `3.8.0`; `supabase link --project-ref dxmqrjugrinjtcwimszm --yes`; `supabase migration list --remote`; `supabase db push --remote --dry-run --yes`; `supabase db push --remote --yes`; `supabase migration list --remote`. Uses `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` from the `production` environment. |
+| `migrations` | `verify` | `production` | `supabase/setup-cli` `3.8.0`; `supabase link --project-ref dxmqrjugrinjtcwimszm --yes`; optional one-time baseline (`migration repair 20261219000000 20261219000001 --status applied --remote --yes`, only when a manual run sets `baseline_phase1`); `supabase migration list --remote`; `supabase db push --remote --dry-run --yes`; `supabase db push --remote --yes`; `supabase migration list --remote`. Uses `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` from the `production` environment. |
 | `deploy` | `migrations` | `production` | Node 22, Vercel CLI `69.10.0`; `vercel pull --yes --environment=production`; `vercel build --prod`; optional `PUBLIC_*` overlay into `.vercel/output/static/config.json`; `vercel deploy --prebuilt --prod`. Uses `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` from the `production` environment. |
 
 Notes:
@@ -235,10 +235,21 @@ and production stays on the current Vercel deployment.
      settings.
 3. **Confirm the live database matches the two Phase 1 migration files.**
    They were applied by hand in the Supabase SQL editor, so the remote CLI
-   migration history is empty. Record them as applied **once** from a machine
-   with the Supabase CLI v3 (or `npx supabase@3`) and network access, with
-   `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` exported (or pass
-   `--password`):
+   migration history is empty. Record them as applied **once** using either
+   path below.
+
+   **Option A — from GitHub Actions (no local CLI needed):** GitHub → Actions
+   → **Release** → **Run workflow**, branch `main`, check **"One-time only:
+   record the two hand-applied Phase 1 migrations as already applied"**
+   (`baseline_phase1`), then run. That sets `workflow_dispatch` input
+   `baseline_phase1`, so the job runs
+   `supabase migration repair 20261219000000 20261219000001 --status applied --remote --yes`
+   before the normal dry-run/push/deploy. The repair inserts history rows only;
+   it runs no SQL.
+
+   **Option B — from a machine with Supabase CLI v3** (or `npx supabase@3`)
+   and network access, with `SUPABASE_ACCESS_TOKEN` and
+   `SUPABASE_DB_PASSWORD` exported (or pass `--password`):
 
    ```sh
    supabase link --project-ref dxmqrjugrinjtcwimszm --yes
@@ -250,13 +261,14 @@ and production stays on the current Vercel deployment.
 
    Expected after repair: both timestamps appear in the `REMOTE` column and
    there are no pending local migrations. CLI v3 uses `--remote`; older CLI
-   v2 docs may show `--linked` (deprecated but still accepted in v3).
-4. **Run or re-run the Release workflow.** This commit's push may already have
+   v2 docs may show `--linked` (deprecated but still accepted in v3). Do not
+   tick `baseline_phase1` again after the repair — it is a one-time action.
+4. **Confirm the first full release.** This commit's push may already have
    started a run that failed before deploy because the secrets/baseline were
-   missing. Once steps 1–3 are done, open GitHub → Actions → **Release** →
-   **Run workflow** on `main` (or push a trivial change) and confirm all three
-   jobs: `Verify` → `Apply Supabase migrations` (dry run shows no pending
-   migrations) → `Deploy to Vercel`.
+   missing. After steps 1–3, open GitHub → Actions → **Release** → **Run
+   workflow** on `main` (leave `baseline_phase1` unchecked if you already ran
+   the repair) and confirm all three jobs: `Verify` → `Apply Supabase
+   migrations` (dry run shows no pending migrations) → `Deploy to Vercel`.
 5. **Check Vercel.** Confirm the new deployment was created by the CLI token
    (not by Git) and that `vercel.json` has stopped Git production deploys for
    `main` while PR previews still work.

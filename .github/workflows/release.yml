@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      baseline_phase1:
+        description: "One-time only: record the two hand-applied Phase 1 migrations as already applied (runs no SQL)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,6 +49,10 @@ jobs:
 
       - name: Link Supabase project
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --yes
+
+      - name: Record Phase 1 migrations as baselined (manual one-time run)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_phase1 }}
+        run: supabase migration repair 20261219000000 20261219000001 --status applied --remote --yes
 
       - name: Show migration status before push
         run: supabase migration list --remote

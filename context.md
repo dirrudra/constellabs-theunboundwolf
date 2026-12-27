@@ -150,11 +150,13 @@ account setup/first green release and then the light-theme fix.
   so Vercel can no longer ship in parallel with migrations and beat them.
 - Still to do once on GitHub/Supabase: create the `production` environment and
   add `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `VERCEL_TOKEN`,
-  `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; run
+  `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; after confirming the live DB matches
+  the two hand-applied Phase 1 files, record
   `supabase migration repair 20261219000000 20261219000001 --status applied --remote --yes`
-  after confirming the live DB matches the two hand-applied Phase 1 files;
-  then re-run **Release** via `workflow_dispatch` and confirm a no-op
-  migration + CLI deploy. Until then production stays on the last deployment.
+  either locally with CLI v3 or via the Release workflow's one-time
+  `baseline_phase1` dispatch checkbox; then re-run **Release** via
+  `workflow_dispatch` and confirm a no-op migration + CLI deploy. Until then
+  production stays on the last deployment.
 - Migrations stay forward-only and backward-compatible with the currently
   deployed frontend (expand → contract), so the old frontend survives the gap
   before deploy and Vercel rollbacks stay safe.
