@@ -45,6 +45,19 @@ gatepass).
 
 See `docs/ci-cd.md` for the release-pipeline design.
 
+**Decisions locked (Dec 2026):**
+
+- Members round includes the signed-in Passport + real gallery; demo names are
+  removed — **real opted-in members only**, no placeholder cards.
+- Trip/gallery photos: **Google Drive → Supabase sync from day one**. The club
+  curates photos in a Google Drive folder; a sync job copies optimized copies
+  into Supabase Storage, and the site reads only Supabase.
+- Releases: **GitHub Actions runs `verify → migrate → deploy`**; Vercel Git
+  auto-deploy for `main` is turned off (PR previews stay).
+- Google sign-in still uses Supabase Auth (Google provider).
+- Order: CI/CD first, then light-theme fix, then Members + Google sign-in,
+  then the Drive-backed trip gallery.
+
 ### 1. Members: real member management
 
 - Signed-in "Passport" view: show rider number, tier, join date, and let the
@@ -54,14 +67,15 @@ See `docs/ci-cd.md` for the release-pipeline design.
   inside the member's own `auth.uid()/` folder) with the resulting URL saved to
   `profiles.avatar_url`.
 - Replace the hardcoded demo members in the Pack carousel with real opted-in
-  members. Fictional names go away; if fewer members have opted in, use
-  clearly labelled "open seat" invite cards (or hide the carousel until there
-  are enough real members). Lift the fixed seven-member pad so the carousel
-  rotates through every opted-in active member (with a sensible cap).
+  members only. `DEMO_MEMBERS` goes away entirely: if fewer members have opted
+  in, the carousel shows fewer cards (arrows disable when everything fits; a
+  small "No faces yet — be the first" state or the existing Join CTA covers
+  zero members). Lift the fixed seven-member pad so the carousel rotates
+  through every opted-in active member (with a sensible cap).
 - Surface a signed-in state on the homepage (header / Members section) instead
   of only the post-signup success screen.
 
-### 2. Auth + media: Google sign-in and storage-backed trip galleries
+### 2. Auth + media: Google sign-in and Drive-synced trip galleries
 
 - **Google sign-in** via Supabase Auth (`signInWithOAuth({ provider: "google" })`)
   alongside email/password, for both Join and Sign in. Google Cloud OAuth
@@ -73,18 +87,26 @@ See `docs/ci-cd.md` for the release-pipeline design.
   choices (mailing list / gallery opt-in) instead of assuming them.
 - Existing email/password members must keep working; verify same-email
   identity linking and that the trigger does not duplicate profiles.
-- **Media storage in Supabase Storage** (not Google as primary host):
-  - `avatars` bucket for member profile photos.
-  - A curated public trip-gallery bucket (e.g. `trip-photos`) plus a metadata
-    table/RLS (caption, alt text, trip/event link, sort order, published flag)
-    powering a "Campfire" / trip gallery section on the homepage.
-  - Public read only for published media; uploads limited to staff (curated)
-    and/or member submissions held for approval. Public metadata never exposes
-    private fields.
-- **Google Drive/Photos** is optional only as a curation source later: direct
-  Google Photos API access is restricted, so any Drive/Photos import would be
-  a backend sync into Supabase Storage with a club-account credential, not a
-  browser-side integration. Source decision pending.
+- **Media storage in Supabase Storage**, fed from Google Drive from day one:
+  - `avatars` bucket for member profile photos (member writes own folder).
+  - `gallery` public-read bucket for trip photos + `gallery_albums` /
+    `gallery_photos` metadata tables with RLS (public reads published rows
+    only; no client writes — the sync uses the service role).
+  - **Drive → Supabase sync:** a Python sync script run on a schedule by GitHub
+    Actions (portable to the future FastAPI worker) lists images in the
+    designated club Drive folder(s), downloads new/changed files, strips EXIF,
+    downsizes/compresses them, uploads to the `gallery` bucket, and upserts
+    metadata (Drive file id, album/folder, caption, dimensions, modified time).
+    Removed Drive files are unpublished/removed. Sync credentials (Google
+    service-account key for the shared Drive folder, or OAuth refresh token;
+    Supabase service-role key) live in GitHub environment secrets only.
+  - `gallery` folder layout: each subfolder in the Drive gallery root becomes
+    an album/trip; only images are synced (skip unsupported formats such as
+    HEIC unless converted).
+- **Google Photos API is not used** — its library access is restricted; the
+  club's Google Drive folder is the curation surface.
+- Google sign-in OAuth client and Drive-sync service account are two separate
+  Google Cloud credentials; neither secret ever reaches the frontend.
 
 ### 3. Light-theme contrast pass
 
@@ -138,9 +160,10 @@ See `docs/ci-cd.md` for the release-pipeline design.
 Paid tier checkout (Sled Dogs), earned/invite tier grants (Army Dogs, Track
 Dogs), merch store, voting and raffles, forum / third-space features (The Den),
 member garage and insurance-backed bike swaps, administrative tools, the
-FastAPI backend, Google Drive → Supabase media sync, and account deletion /
-data export. The schema in `supabase/migrations/` reserves `memberships`,
-`contributions`, and tier metadata for these.
+FastAPI backend (the Drive sync later moves from GitHub Actions into it),
+member photo submissions/approval, and account deletion / data export. The
+schema in `supabase/migrations/` reserves `memberships`, `contributions`, and
+tier metadata for these.
 
 ## Security boundaries
 

@@ -143,19 +143,22 @@ in [`docs/ci-cd.md`](docs/ci-cd.md).
 1. **Members — real member management.** A signed-in "Passport" view (rider
    number, tier, join date), self-service profile editing (display name, handle,
    city, bike, bio), avatar upload to Supabase Storage, gallery/mailing-list
-   opt-in toggles, sign out, and a homepage signed-in state. Replace the
-   fictional demo members with real opted-in members (or clearly labelled
-   "open seat" invite cards) and rotate through all opted-in members instead of
-   padding to a fixed seven.
-2. **Auth + media — Google sign-in and storage-backed trip galleries.**
+   opt-in toggles, sign out, and a homepage signed-in state. Demo members are
+   removed: the Pack carousel shows **real opted-in members only** (fewer cards
+   when fewer have opted in; no placeholder cards) and rotates through all
+   opted-in members instead of padding to a fixed seven.
+2. **Auth + media — Google sign-in and Drive-synced trip galleries.**
    "Continue with Google" through Supabase Auth (Google Cloud OAuth client
    configured in Supabase → Providers → Google), with `handle_new_user()`
    pulling the Google display name and avatar while keeping existing
-   email/password members intact. Supabase Storage becomes the home for media:
-   an `avatars` bucket (members write only inside `auth.uid()/`) and a curated
-   public trip-gallery bucket + metadata table/RLS that powers a homepage trip
-   gallery. Google Drive/Photos, if used at all, is a later *import source*
-   synced by a backend into Supabase Storage — not the primary host.
+   email/password members intact. Supabase Storage is the media host: an
+   `avatars` bucket (members write only inside `auth.uid()/`) and a public
+   `gallery` bucket + `gallery_albums` / `gallery_photos` metadata tables/RLS
+   powering a homepage trip gallery. **Google Drive is the curation source from
+   day one:** a scheduled GitHub Actions sync job (Python script, later portable
+   to FastAPI) copies optimized, EXIF-stripped images from the club's Drive
+   folder(s) into Supabase Storage and upserts metadata; the site reads only
+   Supabase. Google Photos API is not used.
 3. **Light-theme contrast fix.** Several sections still break when switching to
    light: the Calendar section keeps a dark background while its heading turns
    dark (the reported bug), hotspot tooltips go dark-on-dark, story art labels

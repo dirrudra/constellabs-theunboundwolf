@@ -1,10 +1,15 @@
 # CI/CD & Release Flow (planned)
 
-> Status: **design for the next focus — not wired on `main` yet.** Today Vercel
-> auto-deploys `main` through its Git integration and Supabase SQL is applied
-> by hand in the SQL editor. The unmerged `ci/supabase-migrations` branch holds
-> an earlier draft where Vercel and Supabase migrations ran in parallel; this
-> plan supersedes it.
+> Status: **design for the next focus — not wired on `main` yet; decisions
+> locked.** Today Vercel auto-deploys `main` through its Git integration and
+> Supabase SQL is applied by hand in the SQL editor. The unmerged
+> `ci/supabase-migrations` branch holds an earlier draft where Vercel and
+> Supabase migrations ran in parallel; this plan supersedes it.
+>
+> Locked decisions: GitHub Actions runs `verify → migrate → deploy` and Vercel
+> Git auto-deploy for `main` is disabled; the Pack carousel shows real members
+> only; trip galleries are synced from Google Drive into Supabase Storage from
+> day one (see the gallery-sync workflow below).
 
 ## Release rule
 
@@ -93,6 +98,36 @@ Notes:
 - The `production` GitHub Environment should be limited to the `main` branch;
   add required reviewers there if a manual production approval is ever wanted.
 
+### `.github/workflows/sync-gallery.yml` — Google Drive → Supabase Storage
+
+Triggers: `schedule` (hourly or every few hours), `workflow_dispatch` (run
+immediately after adding photos to the Drive folder). Concurrency group
+`gallery-sync`, `cancel-in-progress: false`.
+
+| Job | Environment | Steps |
+|---|---|---|
+| `sync` | `production` (or a dedicated `gallery-sync`) | Set up Python, install sync dependencies, run `scripts/sync_drive_gallery.py`. |
+
+The script is the "backend" for media until FastAPI exists, and is written so
+it can move into a FastAPI worker unchanged:
+
+1. Authenticate to Google Drive read-only (service account with the club Drive
+   folder shared to it, or OAuth refresh token for the club account).
+2. List image files under the gallery root folder; each subfolder becomes an
+   album. Compare `drive_file_id` + `modifiedTime`/`md5Checksum` against
+   `gallery_photos` to skip unchanged files.
+3. Download new/changed images, strip EXIF, downsize/compress for the web
+   (skip or convert unsupported formats such as HEIC).
+4. Upload to the public `gallery` Storage bucket using the Supabase service
+   role, then upsert `gallery_albums` / `gallery_photos` metadata.
+5. Unpublish or delete items whose Drive file disappeared or was trashed.
+
+The site reads only Supabase (public read of published rows + Storage public
+URLs); browsers never talk to Google Drive. Gallery writes use the service
+role, so they bypass RLS and must never happen client-side. GitHub disables
+scheduled workflows after 60 days without repository activity — the manual
+`workflow_dispatch` trigger covers that.
+
 ## Secrets and environment variables
 
 Locations matter more than names: nothing below ever goes into the repository
@@ -106,7 +141,10 @@ or `public/config.json`.
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Environment `production` secrets | `deploy` job |
 | `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, `PUBLIC_WHATSAPP_INVITE_URL` | Vercel project env vars (Production / Preview), optional | post-build runtime config only |
 | Supabase service-role key, database URL, Stripe keys, Google API credentials | FastAPI host env (Fly.io / Render) when the backend exists | backend only |
-| Google OAuth client ID + secret | Google Cloud Console + Supabase → Auth → Providers → Google | Google sign-in (never in frontend) |
+| Google OAuth client ID + secret (sign-in) | Google Cloud Console + Supabase → Auth → Providers → Google | Google sign-in (never in frontend) |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` (or `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN`) | GitHub Environment `production` / `gallery-sync` secret | Drive → Supabase gallery sync |
+| `DRIVE_GALLERY_FOLDER_ID` | GitHub Environment variable (not sensitive) | Drive → Supabase gallery sync |
+| `SUPABASE_SERVICE_ROLE_KEY` | GitHub Environment `gallery-sync` secret (and later the FastAPI host env) | Gallery sync writes only — **never** Vercel, frontend, or `config.json` |
 | Supabase Edge Function secrets (if ever used) | `supabase secrets set` / Supabase dashboard | Edge Functions only |
 
 GitHub project ref `dxmqrjugrinjtcwimszm` is not secret and lives in the
