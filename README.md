@@ -76,11 +76,16 @@ To go live with real member auth:
    when empty it falls back to email.
 4. **Configure Supabase Auth** (Authentication → Providers → Email):
    - Enable the Email provider.
-   - For the lowest-friction launch, disable "Confirm email" (otherwise members
-     must click a confirmation link before signing in).
-   - Set the Site URL and Redirect URLs to `https://theunboundwolf.com` (and add
-     `https://constellabs-theunboundwolf.vercel.app` for previews).
+   - Keep **"Confirm email" on**. New members click the confirmation link in
+     their inbox, then sign in. The signup UI already tells them to do this.
+   - Set the Site URL to `https://theunboundwolf.com` and add Redirect URLs for
+     `https://theunboundwolf.com/**`,
+     `https://constellabs-theunboundwolf.vercel.app/**`, and
+     `http://127.0.0.1:5173/**` (local dev).
 5. **Commit and push.** Vercel redeploys automatically.
+6. **Run the SQL manually** for now — until the pipeline in
+   [Next focus](#next-focus-planned--not-built-yet) exists, that manual run is
+   the database deploy.
 
 ### Why `public/config.json` instead of `.env` / `.env.local`
 
@@ -117,19 +122,66 @@ read their rows through the API.
 `public_member_gallery` exposes only opted-in, active members and only safe
 columns (`handle`, `display_name`, `avatar_url`, `city`, `current_tier`,
 `rider_no`). The carousel shows up to three faces at a time on desktop (two on
-tablets, one with a peek on phones) and auto-rotates through up to seven,
-padding with placeholder members until seven real members have opted in. It
+tablets, one with a peek on phones) and auto-rotates through up to seven. It
 pauses on hover, touch, focus, and hidden tabs, respects reduced motion, and
-supports arrows, swipe, and keyboard arrows. There is no avatar upload UI yet; set
-`avatar_url` on a profile (Supabase dashboard or a future profile screen) and
-the gallery will use it automatically. Members choose "Show me in the members
-gallery" during signup, stored as `profiles.show_in_gallery`.
+supports arrows, swipe, and keyboard arrows.
+
+Real opted-in members are fetched from Supabase first. Until seven exist, the
+remaining cards are hardcoded demo names/cities (`DEMO_MEMBERS` in
+`src/main.js`) — they are placeholders, not real people, and are slated for
+replacement (see Next focus). There is no avatar upload UI yet; set
+`avatar_url` on a profile (Supabase dashboard for now) and the gallery will use
+it automatically. Members choose "Show me in the members gallery" during
+signup, stored as `profiles.show_in_gallery`.
+
+## Next focus (planned — not built yet)
+
+These four workstreams are the agreed next focus. Details and the full
+reasoning live in [`context.md`](context.md); the release pipeline design lives
+in [`docs/ci-cd.md`](docs/ci-cd.md).
+
+1. **Members — real member management.** A signed-in "Passport" view (rider
+   number, tier, join date), self-service profile editing (display name, handle,
+   city, bike, bio), avatar upload to Supabase Storage, gallery/mailing-list
+   opt-in toggles, sign out, and a homepage signed-in state. Replace the
+   fictional demo members with real opted-in members (or clearly labelled
+   "open seat" invite cards) and rotate through all opted-in members instead of
+   padding to a fixed seven.
+2. **Auth + media — Google sign-in and storage-backed trip galleries.**
+   "Continue with Google" through Supabase Auth (Google Cloud OAuth client
+   configured in Supabase → Providers → Google), with `handle_new_user()`
+   pulling the Google display name and avatar while keeping existing
+   email/password members intact. Supabase Storage becomes the home for media:
+   an `avatars` bucket (members write only inside `auth.uid()/`) and a curated
+   public trip-gallery bucket + metadata table/RLS that powers a homepage trip
+   gallery. Google Drive/Photos, if used at all, is a later *import source*
+   synced by a backend into Supabase Storage — not the primary host.
+3. **Light-theme contrast fix.** Several sections still break when switching to
+   light: the Calendar section keeps a dark background while its heading turns
+   dark (the reported bug), hotspot tooltips go dark-on-dark, story art labels
+   go cream-on-light, and the About panel mixes theme tokens. Fix those and
+   audit every section in both themes at desktop, tablet, and mobile.
+4. **CI/CD — migrations before the frontend deploy.** GitHub Actions on `main`:
+   `verify` (install, runtime-config guard, build, migration dry-run from
+   scratch) → `migrate` (`supabase db push`, serialized, `production`
+   environment) → `deploy` (Vercel CLI prebuilt production deploy). Vercel's
+   Git auto-deploy for `main` is disabled (PR previews stay) so production can
+   never ship ahead of its migration. No build-time `.env`: frontend keeps its
+   public runtime `/config.json` (optionally generated post-build from Vercel
+   `PUBLIC_*` env vars), CI secrets live in the GitHub `production`
+   environment, and backend secrets will live in the backend host's
+   environment. See [`docs/ci-cd.md`](docs/ci-cd.md).
 
 ## Deployment
 
 Configure the Vercel project to use this repository's root as its project
 directory, with `npm run build` as the build command and `dist` as the output
 directory. Connect the custom domain after verifying the Vercel project.
+
+Vercel currently deploys `main` automatically through its Git integration and
+Supabase migrations are applied by hand in the SQL editor. The planned release
+pipeline (migrations first, then Vercel) is described in
+[`docs/ci-cd.md`](docs/ci-cd.md).
 
 See `docs/backend-architecture.md` for the full auth-as-identity, tier, and
 third-space design that later phases build on.

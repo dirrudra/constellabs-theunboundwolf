@@ -16,30 +16,131 @@ gatepass).
   cream/teal palette so it sits flush in the backdrop (no photo card).
 - Read-only Google Calendar embed for `fenrirswakeig@gmail.com`; visitors need
   public calendar access to see events.
-- Public "The Pack" section: a carousel of seven member faces (real opted-in
-  members from Supabase, padded with initial-card placeholders until seven
-  members opt in). Three cards are visible at a time on desktop, rotating
-  automatically through the rest, with 2-up on tablets and 1-up with a peek on
-  phones; plus a "Join the Pack" button opening the membership modal.
+- Public "The Pack" section: a 3-up rotating carousel (2-up on tablets, 1-up
+  with a peek on phones) of up to seven member cards. Real opted-in members
+  from Supabase come first; until seven exist the rest are currently padded with
+  hardcoded demo names/cities (`DEMO_MEMBERS` in `src/main.js`) — those are
+  placeholder content, not real people.
 - Membership modal: only the Free tier is live. Free signup (name, email,
   password, optional WhatsApp/bike/city, mailing-list and gallery opt-ins) uses
   Supabase Auth as member identity and triggers creation of a profile, rider
-  number, Free membership, and mailing-list entry. Sled Dogs, Army Dogs, and
-  Track Dogs are shown as locked "coming soon" cards.
+  number, Free membership, and mailing-list entry. Email confirmation is **on**:
+  new members confirm their email, then sign in. Sled Dogs, Army Dogs, and
+  Track Dogs are shown as locked "coming soon" cards. Google sign-in is not
+  wired yet.
 - Runtime config in `public/config.json` (Supabase URL + anon/publishable key,
   optional WhatsApp invite URL). No build-time `.env` files are used.
 - Email links remain the temporary contact/ride-interest flow until a Google
   Form URL is provided.
 - `./scripts/start.sh`, `./scripts/stop.sh`, and `./scripts/status.sh` manage the
   local dev server.
+- Deployment: Vercel Git integration auto-deploys `main` to
+  `https://theunboundwolf.com`; previews deploy from PRs. No GitHub Actions
+  workflow is wired on `main` yet, and Supabase SQL is currently applied by hand
+  in the SQL editor. The unmerged `ci/supabase-migrations` branch holds an
+  earlier draft that ran Vercel and migrations in parallel; it is superseded by
+  the release plan below.
+
+## Next focus (planned — not built yet)
+
+See `docs/ci-cd.md` for the release-pipeline design.
+
+### 1. Members: real member management
+
+- Signed-in "Passport" view: show rider number, tier, join date, and let the
+  member edit display name, handle, city, bike, bio, and avatar; opt in/out of
+  the public gallery and mailing list; sign out.
+- Avatar upload to Supabase Storage (`avatars` public-read bucket, write only
+  inside the member's own `auth.uid()/` folder) with the resulting URL saved to
+  `profiles.avatar_url`.
+- Replace the hardcoded demo members in the Pack carousel with real opted-in
+  members. Fictional names go away; if fewer members have opted in, use
+  clearly labelled "open seat" invite cards (or hide the carousel until there
+  are enough real members). Lift the fixed seven-member pad so the carousel
+  rotates through every opted-in active member (with a sensible cap).
+- Surface a signed-in state on the homepage (header / Members section) instead
+  of only the post-signup success screen.
+
+### 2. Auth + media: Google sign-in and storage-backed trip galleries
+
+- **Google sign-in** via Supabase Auth (`signInWithOAuth({ provider: "google" })`)
+  alongside email/password, for both Join and Sign in. Google Cloud OAuth
+  client credentials live in Supabase Auth → Providers → Google; redirect URLs
+  cover production, Vercel previews, and local dev.
+- Update `handle_new_user()` so Google sign-ups pull display name and avatar
+  from Google metadata (`full_name` / `avatar_url` / `picture`), still create
+  the profile, `UW-####` rider number, Free membership, and honor consent
+  choices (mailing list / gallery opt-in) instead of assuming them.
+- Existing email/password members must keep working; verify same-email
+  identity linking and that the trigger does not duplicate profiles.
+- **Media storage in Supabase Storage** (not Google as primary host):
+  - `avatars` bucket for member profile photos.
+  - A curated public trip-gallery bucket (e.g. `trip-photos`) plus a metadata
+    table/RLS (caption, alt text, trip/event link, sort order, published flag)
+    powering a "Campfire" / trip gallery section on the homepage.
+  - Public read only for published media; uploads limited to staff (curated)
+    and/or member submissions held for approval. Public metadata never exposes
+    private fields.
+- **Google Drive/Photos** is optional only as a curation source later: direct
+  Google Photos API access is restricted, so any Drive/Photos import would be
+  a backend sync into Supabase Storage with a club-account credential, not a
+  browser-side integration. Source decision pending.
+
+### 3. Light-theme contrast pass
+
+- Known gaps when switching to light theme:
+  - `.calendar-section` keeps its dark `#101311` background while its heading
+    and description turn dark (`--cream` → `#0b0b0b`) — the reported dark-text-
+    on-dark-background section. The calendar card itself flips light, but its
+    muted intro text uses a cream overlay and the card border is cream-on-cream.
+  - `.hotspot__tip` stays `#101514` with `color: var(--cream)`, which becomes
+    dark text on a dark tooltip in light mode.
+  - `.story-card__art-label` stays cream on the light-theme art backgrounds.
+  - `.about-section` mixes tokens in light mode (`--ink` becomes cream while
+    the eyebrow and rules are still near-black); pick one readable treatment
+    for the teal panel in each theme.
+- Audit every section in both themes at desktop, tablet, and mobile. Prefer
+  semantic surface/text/border tokens over adding more one-off overrides where
+  practical, so future sections don't repeat the bug.
+
+### 4. CI/CD: migrations before the frontend deploy
+
+- Production release order on every push to `main`:
+  1. **verify** — `npm ci`, validate `public/config.json` (no secrets), build,
+     and validate migrations from scratch on a local Supabase stack.
+  2. **migrate** — `supabase db push` to project `dxmqrjugrinjtcwimszm`,
+     serialized, in a protected `production` GitHub Environment.
+  3. **deploy** — Vercel CLI production deploy of the same commit, only after
+     migrations succeed.
+- Disable Vercel Git auto-deploys for `main` (keep PR previews) so Vercel can
+  no longer ship in parallel with migrations and beat them.
+- One-time baseline: mark the two hand-applied Phase 1 migrations as applied in
+  the CLI history (`supabase migration repair --status applied …`) before the
+  first automated run.
+- Migrations stay forward-only and backward-compatible with the currently
+  deployed frontend (expand → contract), so the old frontend survives the gap
+  before deploy and Vercel rollbacks stay safe.
+- Config and secrets:
+  - Frontend has no build-time `.env`. It reads public runtime `/config.json`.
+    If values must differ per Vercel environment, write `dist/config.json` (or
+    `.vercel/output/static/config.json`) after the build from Vercel env vars
+    named `PUBLIC_*` — public values only.
+  - GitHub Actions secrets (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
+    `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`) live in the
+    `production` environment, never in the repo or `config.json`.
+  - The future FastAPI backend keeps its secrets (Supabase service role, DB
+    URL, Stripe, Google API credentials) in its own host's environment (Fly.io /
+    Render), and Supabase-side secrets stay in the Supabase dashboard / Vault.
+    Google OAuth client secrets live only in Google Cloud and Supabase Auth.
 
 ## Later, not in this release
 
 Paid tier checkout (Sled Dogs), earned/invite tier grants (Army Dogs, Track
-Dogs), member dashboard/profile editing, avatar uploads, merch store, voting and
-raffles, forum/third-space features, bike showcase and insurance-backed swaps,
-and administrative tools. The schema in `supabase/migrations/` reserves
-`memberships`, `contributions`, and tier metadata for these.
+Dogs), merch store, voting and raffles, forum / third-space features (The Den),
+member garage and insurance-backed bike swaps, administrative tools, the
+FastAPI backend, Google Drive → Supabase media sync, and account deletion /
+data export. The schema in `supabase/migrations/` reserves `memberships`,
+`contributions`, and tier metadata for these.
 
 ## Security boundaries
 
@@ -48,8 +149,13 @@ and administrative tools. The schema in `supabase/migrations/` reserves
 - Members can read/update only their own profile and read only their own
   membership, mailing-list, and contribution rows. `current_tier`, `role`,
   and `rider_no` are not client-updatable.
-- Only the Supabase anon key (public-safe) belongs in `public/config.json`.
-  Service-role and other secrets stay server-side in the future FastAPI layer.
+- Storage buckets follow the same rule: public read only for explicitly public
+  buckets; writes are scoped to the member's own folder (avatars) or to staff
+  (curated trip gallery).
+- Only the Supabase anon/publishable key (public-safe) belongs in
+  `public/config.json`. Service-role and other secrets stay server-side in the
+  future FastAPI layer, GitHub/Vercel environment settings, or Supabase's own
+  dashboard. Never commit `.env` files.
 
 ## Design and accessibility
 
@@ -59,5 +165,6 @@ and administrative tools. The schema in `supabase/migrations/` reserves
   typography, visible focus, comfortable touch targets, and reduced-motion
   support (including pausing gallery rotation).
 - Dark and light themes persist in `localStorage`, follow system preference by
-  default, and update the calendar embed background.
+  default, and update the calendar embed background. Every section must keep
+  readable contrast in both themes (see the light-theme pass above).
 - No essential information or action depends on hover alone.
