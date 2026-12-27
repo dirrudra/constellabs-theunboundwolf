@@ -34,16 +34,20 @@ gatepass).
   Form URL is provided.
 - `./scripts/start.sh`, `./scripts/stop.sh`, and `./scripts/status.sh` manage the
   local dev server.
-- Deployment: Vercel Git integration auto-deploys `main` to
-  `https://theunboundwolf.com`; previews deploy from PRs. No GitHub Actions
-  workflow is wired on `main` yet, and Supabase SQL is currently applied by hand
-  in the SQL editor. The unmerged `ci/supabase-migrations` branch holds an
-  earlier draft that ran Vercel and migrations in parallel; it is superseded by
-  the release plan below.
+- Deployment: `https://theunboundwolf.com` is published by the GitHub Actions
+  Release workflow (`verify → migrate → deploy`), with Vercel Git auto-deploy
+  for `main` disabled in `vercel.json` (PR previews stay on Vercel). PR CI and
+  the reusable local-migration check are wired in `.github/workflows/`. The
+  first automated production release still needs the one-time GitHub
+  `production` environment secrets and Phase 1 migration baseline documented in
+  `docs/ci-cd.md`; until then production stays on the last Vercel deployment.
+  The parked `ci/supabase-migrations` branch is superseded.
 
-## Next focus (planned — not built yet)
+## Next focus
 
-See `docs/ci-cd.md` for the release-pipeline design.
+See `docs/ci-cd.md` for the implemented release pipeline and its one-time
+setup. CI/CD code is in place; the immediate next moves are finishing its
+account setup/first green release and then the light-theme fix.
 
 **Decisions locked (Dec 2026):**
 
@@ -55,8 +59,8 @@ See `docs/ci-cd.md` for the release-pipeline design.
 - Releases: **GitHub Actions runs `verify → migrate → deploy`**; Vercel Git
   auto-deploy for `main` is turned off (PR previews stay).
 - Google sign-in still uses Supabase Auth (Google provider).
-- Order: CI/CD first, then light-theme fix, then Members + Google sign-in,
-  then the Drive-backed trip gallery.
+- Order: CI/CD (wired; finish setup + first green release) → light-theme fix →
+  Members + Google sign-in → Drive-backed trip gallery.
 
 ### 1. Members: real member management
 
@@ -125,31 +129,43 @@ See `docs/ci-cd.md` for the release-pipeline design.
   semantic surface/text/border tokens over adding more one-off overrides where
   practical, so future sections don't repeat the bug.
 
-### 4. CI/CD: migrations before the frontend deploy
+### 4. CI/CD: migrations before the frontend deploy (wired; one-time setup pending)
 
-- Production release order on every push to `main`:
-  1. **verify** — `npm ci`, validate `public/config.json` (no secrets), build,
-     and validate migrations from scratch on a local Supabase stack.
-  2. **migrate** — `supabase db push` to project `dxmqrjugrinjtcwimszm`,
-     serialized, in a protected `production` GitHub Environment.
-  3. **deploy** — Vercel CLI production deploy of the same commit, only after
-     migrations succeed.
-- Disable Vercel Git auto-deploys for `main` (keep PR previews) so Vercel can
-  no longer ship in parallel with migrations and beat them.
-- One-time baseline: mark the two hand-applied Phase 1 migrations as applied in
-  the CLI history (`supabase migration repair --status applied …`) before the
-  first automated run.
+- Implemented in `.github/workflows/verify.yml` (reusable: Node 22 build +
+  runtime-config guard + local Supabase migration check), `ci.yml` (PRs),
+  and `release.yml` (push to `main` / manual):
+  1. **verify** — `npm ci`, validate `public/config.json` and `dist/config.json`
+     with `scripts/validate-config.mjs` (no secrets; publishable/anon key
+     only), build, and apply all migrations from scratch with `supabase init`
+     + `supabase db start`.
+  2. **migrations** — `supabase link`, `migration list --remote`,
+     `db push --remote --dry-run --yes`, `db push --remote --yes` against
+     project `dxmqrjugrinjtcwimszm`, serialized in the `production` GitHub
+     Environment.
+  3. **deploy** — Vercel CLI `pull`, `build --prod`, optional overlay with
+     `scripts/apply-runtime-env.mjs` (allow-listed `PUBLIC_*` vars only from
+     `.vercel/.env.production.local`), then `deploy --prebuilt --prod` of the
+     same commit, only after migrations succeed.
+- `vercel.json` disables Vercel Git auto-deploys for `main` (PR previews stay)
+  so Vercel can no longer ship in parallel with migrations and beat them.
+- Still to do once on GitHub/Supabase: create the `production` environment and
+  add `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `VERCEL_TOKEN`,
+  `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; run
+  `supabase migration repair 20261219000000 20261219000001 --status applied --remote --yes`
+  after confirming the live DB matches the two hand-applied Phase 1 files;
+  then re-run **Release** via `workflow_dispatch` and confirm a no-op
+  migration + CLI deploy. Until then production stays on the last deployment.
 - Migrations stay forward-only and backward-compatible with the currently
   deployed frontend (expand → contract), so the old frontend survives the gap
   before deploy and Vercel rollbacks stay safe.
 - Config and secrets:
   - Frontend has no build-time `.env`. It reads public runtime `/config.json`.
-    If values must differ per Vercel environment, write `dist/config.json` (or
-    `.vercel/output/static/config.json`) after the build from Vercel env vars
-    named `PUBLIC_*` — public values only.
-  - GitHub Actions secrets (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
-    `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`) live in the
-    `production` environment, never in the repo or `config.json`.
+    The deploy job can overwrite `.vercel/output/static/config.json` after the
+    build from Vercel `PUBLIC_*` env vars (`PUBLIC_SUPABASE_URL`,
+    `PUBLIC_SUPABASE_ANON_KEY`, `PUBLIC_WHATSAPP_INVITE_URL`) — public values
+    only; no other env var is read by the overlay script.
+  - GitHub Actions secrets live in the `production` environment, never in the
+    repo or `config.json`.
   - The future FastAPI backend keeps its secrets (Supabase service role, DB
     URL, Stripe, Google API credentials) in its own host's environment (Fly.io /
     Render), and Supabase-side secrets stay in the Supabase dashboard / Vault.

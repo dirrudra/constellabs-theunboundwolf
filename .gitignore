@@ -224,8 +224,10 @@ __marimo__/
 
 # Local development
 .run/
+.vercel/
 node_modules/
 dist/
+supabase/.temp/
 .env
 .env.*
 !.env.example

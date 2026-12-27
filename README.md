@@ -82,10 +82,16 @@ To go live with real member auth:
      `https://theunboundwolf.com/**`,
      `https://constellabs-theunboundwolf.vercel.app/**`, and
      `http://127.0.0.1:5173/**` (local dev).
-5. **Commit and push.** Vercel redeploys automatically.
-6. **Run the SQL manually** for now — until the pipeline in
-   [Next focus](#next-focus-planned--not-built-yet) exists, that manual run is
-   the database deploy.
+5. **Commit and push to `main`.** Production deploys go through the GitHub
+   Actions Release workflow (`verify → migrate → deploy`), not Vercel's Git
+   auto-deploy for `main`. Complete the one-time setup in
+   [Release pipeline](#release-pipeline-cicd) before expecting a deploy to
+   succeed.
+6. **Phase 1 SQL was applied manually** in the Supabase SQL editor. Record
+   those two files as the baseline in the CLI migration history once (see
+   [`docs/ci-cd.md`](docs/ci-cd.md#one-time-setup-before-the-first-automated-release));
+   after that, new migrations ship through the pipeline instead of the SQL
+   editor.
 
 ### Why `public/config.json` instead of `.env` / `.env.local`
 
@@ -134,11 +140,50 @@ replacement (see Next focus). There is no avatar upload UI yet; set
 it automatically. Members choose "Show me in the members gallery" during
 signup, stored as `profiles.show_in_gallery`.
 
+## Release pipeline (CI/CD)
+
+Production releases run in GitHub Actions on every push to `main` (or manually
+via **Actions → Release → Run workflow**):
+
+```text
+verify → migrate → deploy
+```
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `.github/workflows/verify.yml` | called by CI and Release | Node 22 build + runtime-config guard (`scripts/validate-config.mjs`), and applies every migration from scratch on a local Supabase database (`supabase init` + `supabase db start`). No credentials. |
+| `.github/workflows/ci.yml` | pull requests to `main`, manual | Calls `verify` for PRs; no deploy. Vercel PR previews are unchanged. |
+| `.github/workflows/release.yml` | push to `main`, manual | `verify` → `migrations` (`supabase db push --remote` in the `production` GitHub Environment) → `deploy` (Vercel CLI `pull` → `build --prod` → optional `PUBLIC_*` config overlay → `deploy --prebuilt --prod`). Releases are serialized and never cancelled mid-run. |
+
+`vercel.json` disables Vercel's Git auto-deploy for `main` (PR previews stay
+enabled) so Vercel can never deploy ahead of a migration. The frontend still
+has no build-time `.env`: it serves runtime `/config.json`, and the deploy job
+can optionally overlay `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY`, or
+`PUBLIC_WHATSAPP_INVITE_URL` from Vercel's production env file with
+`scripts/apply-runtime-env.mjs` (public values only; nothing else is read).
+
+**One-time setup before the first automated release** (full detail and
+commands in [`docs/ci-cd.md`](docs/ci-cd.md)):
+
+1. Create the GitHub `production` environment limited to `main`.
+2. Add environment secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
+   `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`.
+3. Confirm the live database matches the two Phase 1 migrations, then baseline
+   the CLI history once:
+   `supabase migration repair 20261219000000 20261219000001 --status applied --remote --yes`.
+4. Re-run **Release** (`workflow_dispatch`) and confirm verify → migrations
+   (no-op) → deploy.
+
+Until those steps are done, `main` pushes stop before deploy and production
+stays on the last Vercel deployment. The backend/Drive-sync secrets will live
+in their own hosts/environments, never in Vercel or `public/config.json`.
+
 ## Next focus (planned — not built yet)
 
-These four workstreams are the agreed next focus. Details and the full
-reasoning live in [`context.md`](context.md); the release pipeline design lives
-in [`docs/ci-cd.md`](docs/ci-cd.md).
+CI/CD is now wired (see [Release pipeline](#release-pipeline-cicd)); these
+three workstreams are the remaining agreed next focus. Details and the full
+reasoning live in [`context.md`](context.md); the release pipeline design
+lives in [`docs/ci-cd.md`](docs/ci-cd.md).
 
 1. **Members — real member management.** A signed-in "Passport" view (rider
    number, tier, join date), self-service profile editing (display name, handle,
@@ -164,16 +209,6 @@ in [`docs/ci-cd.md`](docs/ci-cd.md).
    dark (the reported bug), hotspot tooltips go dark-on-dark, story art labels
    go cream-on-light, and the About panel mixes theme tokens. Fix those and
    audit every section in both themes at desktop, tablet, and mobile.
-4. **CI/CD — migrations before the frontend deploy.** GitHub Actions on `main`:
-   `verify` (install, runtime-config guard, build, migration dry-run from
-   scratch) → `migrate` (`supabase db push`, serialized, `production`
-   environment) → `deploy` (Vercel CLI prebuilt production deploy). Vercel's
-   Git auto-deploy for `main` is disabled (PR previews stay) so production can
-   never ship ahead of its migration. No build-time `.env`: frontend keeps its
-   public runtime `/config.json` (optionally generated post-build from Vercel
-   `PUBLIC_*` env vars), CI secrets live in the GitHub `production`
-   environment, and backend secrets will live in the backend host's
-   environment. See [`docs/ci-cd.md`](docs/ci-cd.md).
 
 ## Deployment
 
@@ -181,10 +216,12 @@ Configure the Vercel project to use this repository's root as its project
 directory, with `npm run build` as the build command and `dist` as the output
 directory. Connect the custom domain after verifying the Vercel project.
 
-Vercel currently deploys `main` automatically through its Git integration and
-Supabase migrations are applied by hand in the SQL editor. The planned release
-pipeline (migrations first, then Vercel) is described in
-[`docs/ci-cd.md`](docs/ci-cd.md).
+Production deploys are owned by the GitHub Actions Release workflow:
+`vercel.json` disables Vercel's Git auto-deploy for `main`, while PR previews
+stay on the Vercel Git integration. Complete the one-time GitHub environment
+secrets and Supabase migration baseline in
+[`docs/ci-cd.md`](docs/ci-cd.md#one-time-setup-before-the-first-automated-release)
+before the first release run.
 
 See `docs/backend-architecture.md` for the full auth-as-identity, tier, and
 third-space design that later phases build on.

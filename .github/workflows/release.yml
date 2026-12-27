@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Serialize releases: never interleave migrations and deploys, and never cancel
+# a release that is already applying migrations.
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_ID: dxmqrjugrinjtcwimszm
+
+jobs:
+  verify:
+    name: Verify
+    uses: ./.github/workflows/verify.yml
+
+  migrations:
+    name: Apply Supabase migrations
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://theunboundwolf.com
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Link Supabase project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --yes
+
+      - name: Show migration status before push
+        run: supabase migration list --remote
+
+      - name: Preview pending migrations
+        run: supabase db push --remote --dry-run --yes
+
+      - name: Push pending migrations
+        run: supabase db push --remote --yes
+
+      - name: Show migration status after push
+        run: supabase migration list --remote
+
+  deploy:
+    name: Deploy to Vercel
+    needs: migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://theunboundwolf.com
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0
+
+      - name: Pull Vercel production environment
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Build Vercel output
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Apply optional PUBLIC_* runtime config overrides
+        run: >-
+          node --env-file-if-exists=.vercel/.env.production.local
+          scripts/apply-runtime-env.mjs
+          .vercel/output/static/config.json
+
+      - name: Deploy prebuilt output to production
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
