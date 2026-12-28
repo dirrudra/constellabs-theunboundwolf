@@ -32,10 +32,11 @@ those with a Google Form URL when the form has been created.
 
 ## Members / Phase 1 setup
 
-The frontend ships fully working without a database:
+The frontend runs with or without a configured database:
 
-- **Gallery:** a 3-up carousel (2-up on tablets, 1-up with a peek on phones) of
-  seven placeholder faces until real members opt into the gallery.
+- **Gallery:** a 3-up carousel (2-up on tablets, 1-up with a peek on phones)
+  powered by Supabase. It shows real opted-in members and curated **Legacy
+  Members**; with no rows yet it shows an empty-state message.
 - **Hero art:** an original inline SVG line illustration inspired by the H’ness
   CB350 (not a photo), drawn in the site palette so it blends into the backdrop.
 - **Join modal:** opens from "Join the Pack" and explains that signup is opening
@@ -47,13 +48,16 @@ To go live with real member auth:
 2. **Run the migrations** in the Supabase SQL editor, in filename order:
    - `supabase/migrations/20261219000000_phase1_identity.sql`
    - `supabase/migrations/20261219000001_phase1_fix_tier_rank.sql`
+   - `supabase/migrations/20261227000000_legacy_members.sql`
 
    They create `tiers`, `profiles`, `memberships`, `email_subscribers`,
    `contributions`, the public gallery view, RLS policies, and the
    `on_auth_user_created` trigger that gives every new user a profile, rider
    number (`UW-0001`, …), a Free membership, and a mailing-list row. The second
-   file is idempotent and also cleans up the temporary `phase1-check@…` test
-   member.
+   file is idempotent and fixes `tier_rank()`; the third adds the **Legacy
+   Members** class (`legacy_members`, `profiles.member_class`), adds legacy
+   rows to the public gallery view, seeds Samuvel (Sam), Akash, and Sashi, and
+   hides the Phase 1 test profile from the gallery.
 3. **Copy two public values** from Supabase → Project Settings → API into
    `public/config.json` (already pre-filled for project
    `dxmqrjugrinjtcwimszm`):
@@ -125,20 +129,29 @@ read their rows through the API.
 
 ### Member gallery and photos
 
-`public_member_gallery` exposes only opted-in, active members and only safe
-columns (`handle`, `display_name`, `avatar_url`, `city`, `current_tier`,
-`rider_no`). The carousel shows up to three faces at a time on desktop (two on
-tablets, one with a peek on phones) and auto-rotates through up to seven. It
-pauses on hover, touch, focus, and hidden tabs, respects reduced motion, and
-supports arrows, swipe, and keyboard arrows.
+`public_member_gallery` exposes only public-safe columns (`handle`,
+`display_name`, `avatar_url`, `city`, `current_tier`, `rider_no`,
+`member_class`) for opted-in, active members **and** curated Legacy Members.
+The carousel shows up to three faces at a time on desktop (two on tablets, one
+with a peek on phones) and auto-rotates through up to 24 profiles. It pauses on
+hover, touch, focus, and hidden tabs, respects reduced motion, and supports
+arrows, swipe, and keyboard arrows. When everything fits, the arrows disable;
+when there are no profiles, a "No faces yet" empty state is shown.
 
-Real opted-in members are fetched from Supabase first. Until seven exist, the
-remaining cards are hardcoded demo names/cities (`DEMO_MEMBERS` in
-`src/main.js`) — they are placeholders, not real people, and are slated for
-replacement (see Next focus). There is no avatar upload UI yet; set
-`avatar_url` on a profile (Supabase dashboard for now) and the gallery will use
-it automatically. Members choose "Show me in the members gallery" during
-signup, stored as `profiles.show_in_gallery`.
+**Legacy Members** are the friends who were part of the idea from the
+beginning, contributors to the culture, and the people who need to be there for
+a trip to happen. It is an honorary member class — not a paid tier, staff role,
+equity stake, or governance position. Curated legacy profiles live in
+`public.legacy_members` (no auth account required), are exposed only through
+the public gallery view with a `LEGACY MEMBER` badge, and are seeded with
+Samuvel (Sam), Akash, and Sashi. `DEMO_MEMBERS` and the seven-card pad have
+been removed; every card is a real profile.
+
+There is no avatar upload UI yet. Legacy members currently render their
+initials; when photos are ready, set `avatar_url` on the `legacy_members` row
+(Supabase dashboard for now) and the gallery will use it automatically.
+Members choose "Show me in the members gallery" during signup, stored as
+`profiles.show_in_gallery`.
 
 ## Release pipeline (CI/CD)
 
@@ -186,15 +199,19 @@ CI/CD is wired (see [Release pipeline](#release-pipeline-cicd)) and the
 light-theme contrast pass is complete. These two workstreams are the remaining
 agreed next focus. Details and the full reasoning live in
 [`context.md`](context.md); the release pipeline design lives in
-[`docs/ci-cd.md`](docs/ci-cd.md).
+[`docs/ci-cd.md`](docs/ci-cd.md). The Drive folder convention and steps are in
+[`docs/gallery-drive.md`](docs/gallery-drive.md), and the Terms & Conditions
+page plan is in
+[`docs/terms-and-conditions-plan.md`](docs/terms-and-conditions-plan.md).
 
-1. **Members — real member management.** A signed-in "Passport" view (rider
-   number, tier, join date), self-service profile editing (display name, handle,
-   city, bike, bio), avatar upload to Supabase Storage, gallery/mailing-list
-   opt-in toggles, sign out, and a homepage signed-in state. Demo members are
-   removed: the Pack carousel shows **real opted-in members only** (fewer cards
-   when fewer have opted in; no placeholder cards) and rotates through all
-   opted-in members instead of padding to a fixed seven.
+1. **Members — Passport and real member management.** The Pack already shows
+   real gallery profiles only: curated Legacy Members (Samuvel (Sam), Akash,
+   Sashi) plus opted-in members, with demo names removed. Still to build: a
+   signed-in "Passport" view (rider number, tier, join date), self-service
+   profile editing (display name, handle, city, bike, bio), avatar upload to
+   Supabase Storage, gallery/mailing-list opt-in toggles, sign out, a homepage
+   signed-in state, and linking Legacy Member profiles to accounts when those
+   friends join.
 2. **Auth + media — Google sign-in and Drive-synced trip galleries.**
    "Continue with Google" through Supabase Auth (Google Cloud OAuth client
    configured in Supabase → Providers → Google), with `handle_new_user()`

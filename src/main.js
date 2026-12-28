@@ -192,23 +192,14 @@ initTheme();
 /* The Pack — rotating member gallery                                  */
 /* ------------------------------------------------------------------ */
 
+const GALLERY_LIMIT = 24;
+
 const TIER_LABELS = {
   free: "Free Member",
   sled_dogs: "Sled Dog",
   army_dogs: "Army Dog",
   track_dogs: "Track Dog",
 };
-
-// Fallback faces shown until real members opt into the gallery in Supabase.
-const DEMO_MEMBERS = [
-  { display_name: "Arjun", city: "Pune", current_tier: "free", handle: "arjun" },
-  { display_name: "Meera", city: "Bengaluru", current_tier: "free", handle: "meera" },
-  { display_name: "Kabir", city: "Goa", current_tier: "free", handle: "kabir" },
-  { display_name: "Rhea", city: "Mumbai", current_tier: "free", handle: "rhea" },
-  { display_name: "Dev", city: "Hyderabad", current_tier: "free", handle: "dev" },
-  { display_name: "Anaya", city: "Kochi", current_tier: "free", handle: "anaya" },
-  { display_name: "Ishaan", city: "Delhi", current_tier: "free", handle: "ishaan" },
-];
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -230,18 +221,25 @@ function safeImageUrl(value) {
   }
 }
 
-function renderPackCard(member, index) {
-  const name = member.display_name || member.handle || "Rider";
-  const initials =
+function initialsFor(name) {
+  return (
     name
+      .replace(/\([^)]*\)/g, " ")
       .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
       .map((word) => word[0])
       .join("")
-      .toUpperCase() || "UW";
+      .toUpperCase() || "UW"
+  );
+}
+
+function renderPackCard(member, index) {
+  const name = member.display_name || member.handle || "Rider";
+  const initials = initialsFor(name);
   const avatar = safeImageUrl(member.avatar_url);
-  const tier = TIER_LABELS[member.current_tier] || "Member";
+  const isLegacy = member.member_class === "legacy";
+  const tier = isLegacy ? "Legacy Member" : TIER_LABELS[member.current_tier] || "Member";
   const hue = 148 + ((index * 41) % 86);
 
   return `<article class="pack-card" style="--pack-hue:${hue}">
@@ -256,35 +254,37 @@ function renderPackCard(member, index) {
     <div class="pack-card__meta">
       <h3>${escapeHtml(name)}</h3>
       <p>${escapeHtml(member.city || "On the road")}</p>
-      <span class="pack-card__tier">${escapeHtml(tier)}</span>
+      <span class="pack-card__tier${isLegacy ? " pack-card__tier--legacy" : ""}">${escapeHtml(tier)}</span>
     </div>
   </article>`;
 }
 
+function renderPackEmpty() {
+  return `<p class="pack-empty">No faces yet — be the first to ride with us.</p>`;
+}
+
 async function loadGalleryMembers() {
   const { configured, client, config } = await getAuth();
-  let fromDb = [];
+  if (!configured || !client || config.features?.galleryFromDb === false) return [];
 
-  if (configured && client && config.features?.galleryFromDb !== false) {
-    const { data, error } = await client
+  const baseColumns = "id, handle, display_name, avatar_url, city, current_tier, rider_no";
+  let { data, error } = await client
+    .from("public_member_gallery")
+    .select(`${baseColumns}, member_class, display_order`)
+    .order("display_order", { ascending: true })
+    .order("display_name", { ascending: true })
+    .limit(GALLERY_LIMIT);
+
+  // Keep older databases working until the Legacy Members migration is applied.
+  if (error) {
+    ({ data, error } = await client
       .from("public_member_gallery")
-      .select("id, handle, display_name, avatar_url, city, current_tier, rider_no")
-      .limit(7);
-    if (!error && Array.isArray(data)) {
-      fromDb = data;
-    }
+      .select(baseColumns)
+      .order("display_name", { ascending: true })
+      .limit(GALLERY_LIMIT));
   }
 
-  // Keep the carousel stocked with seven faces while the real pack is still forming.
-  if (fromDb.length >= 7) return fromDb.slice(0, 7);
-
-  const taken = new Set(
-    fromDb.flatMap((member) => [member.handle, member.display_name].filter(Boolean))
-  );
-  const fillers = DEMO_MEMBERS.filter(
-    (member) => !taken.has(member.handle) && !taken.has(member.display_name)
-  );
-  return [...fromDb, ...fillers].slice(0, 7);
+  return !error && Array.isArray(data) ? data : [];
 }
 
 let galleryAbort = null;
@@ -299,12 +299,22 @@ async function initPackGallery() {
 
   const members = await loadGalleryMembers();
   if (signal.aborted) return;
+
+  const prevButton = document.querySelector("[data-pack-prev]");
+  const nextButton = document.querySelector("[data-pack-next]");
+
+  if (!members.length) {
+    track.innerHTML = renderPackEmpty();
+    track.scrollLeft = 0;
+    if (prevButton) prevButton.disabled = true;
+    if (nextButton) nextButton.disabled = true;
+    return;
+  }
+
   track.innerHTML = members.map(renderPackCard).join("");
   track.scrollLeft = 0;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const prevButton = document.querySelector("[data-pack-prev]");
-  const nextButton = document.querySelector("[data-pack-next]");
   const AUTOPLAY_MS = 4200;
 
   let index = 0;

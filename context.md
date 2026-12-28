@@ -17,10 +17,11 @@ gatepass).
 - Read-only Google Calendar embed for `fenrirswakeig@gmail.com`; visitors need
   public calendar access to see events.
 - Public "The Pack" section: a 3-up rotating carousel (2-up on tablets, 1-up
-  with a peek on phones) of up to seven member cards. Real opted-in members
-  from Supabase come first; until seven exist the rest are currently padded with
-  hardcoded demo names/cities (`DEMO_MEMBERS` in `src/main.js`) — those are
-  placeholder content, not real people.
+  with a peek on phones) of real gallery profiles from Supabase, plus curated
+  **Legacy Members** — friends who were there when the idea started, an
+  honorary class rather than a paid tier or stakeholder role. The carousel
+  rotates through all active gallery profiles (capped at 24), shows an empty
+  state when none exist, and no longer uses hardcoded demo members.
 - Membership modal: only the Free tier is live. Free signup (name, email,
   password, optional WhatsApp/bike/city, mailing-list and gallery opt-ins) uses
   Supabase Auth as member identity and triggers creation of a profile, rider
@@ -48,8 +49,12 @@ gatepass).
 See `docs/ci-cd.md` for the implemented release pipeline and its one-time
 setup. CI/CD code is in place; the immediate next step is finishing its
 account setup and first green release. The light-theme contrast pass is
-complete; the next implementation work is Members + Google sign-in, then the
-Drive-backed trip gallery.
+complete, and the **Legacy Members** class is in place (curated profiles table
+seeded with Samuvel (Sam), Akash, and Sashi; migration still pending remote
+apply, avatars pending). The next implementation work is the signed-in
+Passport + Google sign-in, then the Drive-backed trip gallery. See
+`docs/gallery-drive.md` for the Drive folder contract and
+`docs/terms-and-conditions-plan.md` for the Terms & Conditions page plan.
 
 **Decisions locked (Dec 2026):**
 
@@ -66,18 +71,19 @@ Drive-backed trip gallery.
 
 ### 1. Members: real member management
 
+- Already in place: `public.legacy_members` curated class (seeded with Samuvel
+  (Sam), Akash, Sashi) unioned into `public_member_gallery`; `member_class` on
+  profiles; `DEMO_MEMBERS` and fixed seven-card padding removed; the carousel
+  reads all active gallery profiles (cap 24) and has an empty state.
 - Signed-in "Passport" view: show rider number, tier, join date, and let the
   member edit display name, handle, city, bike, bio, and avatar; opt in/out of
   the public gallery and mailing list; sign out.
 - Avatar upload to Supabase Storage (`avatars` public-read bucket, write only
   inside the member's own `auth.uid()/` folder) with the resulting URL saved to
-  `profiles.avatar_url`.
-- Replace the hardcoded demo members in the Pack carousel with real opted-in
-  members only. `DEMO_MEMBERS` goes away entirely: if fewer members have opted
-  in, the carousel shows fewer cards (arrows disable when everything fits; a
-  small "No faces yet — be the first" state or the existing Join CTA covers
-  zero members). Lift the fixed seven-member pad so the carousel rotates
-  through every opted-in active member (with a sensible cap).
+  `profiles.avatar_url`. Curated Legacy Member avatars can be set by admin /
+  service role until they are linked to accounts.
+- Link curated Legacy Member profiles to signed-in accounts when those friends
+  join, so they keep the Legacy Member badge and gain Passport access.
 - Surface a signed-in state on the homepage (header / Members section) instead
   of only the post-signup success screen.
 

@@ -427,6 +427,11 @@
   border-color: rgb(46 139 127 / 65%);
 }
 
+[data-theme="light"] .pack-empty {
+  border-color: rgb(11 11 11 / 22%);
+  color: rgb(11 11 11 / 70%);
+}
+
 [data-theme="light"] .pack-card__meta p,
 [data-theme="light"] .pack-cta > div > p:last-child,
 [data-theme="light"] .join-modal__intro,
@@ -1905,7 +1910,8 @@ h2 em {
   aspect-ratio: 4 / 5;
   place-items: center;
   overflow: hidden;
-  background:
+  background-color: hsl(var(--pack-hue) 36% 20%);
+  background-image:
     radial-gradient(circle at 50% 28%, hsl(var(--pack-hue) 42% 42% / 68%), transparent 58%),
     linear-gradient(160deg, hsl(var(--pack-hue) 34% 24%), hsl(calc(var(--pack-hue) + 28) 40% 10%));
 }
@@ -1970,6 +1976,27 @@ h2 em {
   font-weight: 700;
   letter-spacing: 0.17em;
   text-transform: uppercase;
+}
+
+.pack-card__tier--legacy {
+  justify-self: start;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+.pack-empty {
+  display: grid;
+  flex: 1 0 100%;
+  min-height: 16rem;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  border: 1px dashed rgb(244 234 215 / 24%);
+  color: rgb(244 234 215 / 72%);
+  font-size: 0.95rem;
+  text-align: center;
 }
 
 .pack-gallery__controls {
