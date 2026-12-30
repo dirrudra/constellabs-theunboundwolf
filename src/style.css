@@ -968,7 +968,7 @@ h2 em {
   z-index: 1;
 }
 
-.hero-art__bike-image {
+.hero-art__bike {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -980,16 +980,8 @@ h2 em {
   bottom: 6%;
 }
 
-.hero-art__bike--light {
-  display: none;
-}
-
-[data-theme="light"] .hero-art__bike--dark {
-  display: none;
-}
-
-[data-theme="light"] .hero-art__bike--light {
-  display: block;
+[data-theme="light"] .hero-art__bike {
+  filter: none;
 }
 
 .bike-route {
@@ -3005,7 +2997,7 @@ body:has(dialog[open]) {
     margin: 0 -0.35rem;
   }
 
-  .hero-art__bike-image {
+  .hero-art__bike {
     bottom: 4%;
     width: min(92vw, 360px);
   }

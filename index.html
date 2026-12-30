@@ -134,20 +134,87 @@
               <path class="bike-ground" d="M42 437H724" />
             </svg>
 
-            <img
-              class="hero-art__bike-image hero-art__bike--dark"
-              src="/images/honda-dark.png"
-              alt="Honda H’ness CB350 side profile line art"
-              loading="lazy"
-              decoding="async"
-            />
-            <img
-              class="hero-art__bike-image hero-art__bike--light"
-              src="/images/honda-light.png"
-              alt="Honda H’ness CB350 side profile line art"
-              loading="lazy"
-              decoding="async"
-            />
+            <svg
+              class="hero-art__bike"
+              viewBox="0 0 760 480"
+              role="img"
+              aria-labelledby="bike-title bike-desc"
+            >
+              <title id="bike-title">Honda H’ness CB350 side profile line art</title>
+              <desc id="bike-desc">Clean side-view line drawing of the motorcycle, drawn from reference.</desc>
+              <defs>
+                <g id="bike-wheel">
+                  <circle class="bike-tire" r="66" />
+                  <circle class="bike-sidewall" r="54" />
+                  <circle class="bike-rim" r="42" />
+                  <path class="bike-spokes" d="M0-42V-10M0 42V10M-42 0H-10M42 0H10M-29-29L-16-16M29 29L16 16M-29 29L-16 16M29-29L16-16M-15-38L-6-10M15-38L6-10M-15 38L-6 10M15 38L6 10M-38-15L-10-6M38-15L10-6M-38 15L-10 6M38 15L10 6" />
+                  <circle class="bike-hub" r="10" />
+                  <circle class="bike-hub-core" r="4" />
+                </g>
+              </defs>
+
+              <!-- wheels -->
+              <use href="#bike-wheel" x="190" y="352" />
+              <use href="#bike-wheel" x="540" y="352" />
+              <circle class="bike-sprocket" cx="290" cy="348" r="14" />
+
+              <!-- drive chain -->
+              <path class="bike-chain" d="M190 352 L540 352" />
+
+              <!-- front fork tubes -->
+              <path class="bike-fork" d="M190 352 L202 292" />
+              <path class="bike-fork" d="M200 352 L212 288" />
+
+              <!-- steering head -->
+              <path class="bike-line" d="M212 288 L220 262" />
+
+              <!-- handlebars -->
+              <path class="bike-line" d="M220 262 L285 252" />
+              <path class="bike-line" d="M256 252 L256 230" />
+              <path class="bike-grip" d="M285 252 L300 248" />
+
+              <!-- mirror -->
+              <path class="bike-line" d="M256 230 L262 212" />
+              <ellipse class="bike-mirror" cx="268" cy="204" rx="12" ry="8" transform="rotate(-15 268 204)" />
+
+              <!-- headlight -->
+              <circle class="bike-headlamp" cx="168" cy="342" r="26" />
+              <circle class="bike-headlamp-glass" cx="168" cy="342" r="18" />
+              <circle class="bike-headlamp-dot" cx="168" cy="342" r="6" />
+              <path class="bike-line" d="M144 344H134" />
+
+              <!-- front fender -->
+              <path class="bike-fender" d="M130 300 Q162 266 202 276 L190 290 Z" />
+
+              <!-- frame -->
+              <path class="bike-line" d="M220 262 L270 312 L310 302 L320 332" />
+              <path class="bike-line" d="M220 262 L330 250 L360 262" />
+              <path class="bike-line" d="M360 262 L510 262 L500 302 L480 312" />
+
+              <!-- engine block -->
+              <path class="bike-body" d="M270 312 Q310 342 350 312 Q330 290 270 290 Z" />
+              <path class="bike-detail" d="M280 300 Q310 306 340 300" />
+
+              <!-- fuel tank -->
+              <path class="bike-body" d="M320 248 Q350 218 390 238 Q430 250 410 288 L320 288 Z" />
+              <path class="bike-glint" d="M340 236 Q375 224 410 236" />
+              <ellipse class="bike-cap" cx="390" cy="230" rx="10" ry="5" />
+
+              <!-- seat -->
+              <path class="bike-body" d="M410 288 Q470 272 530 280 L540 292 L420 292 Z" />
+              <path class="bike-seam" d="M430 290 Q470 286 510 290" />
+
+              <!-- rear shock -->
+              <path class="bike-shock" d="M470 262 L495 322" />
+
+              <!-- rear fender -->
+              <path class="bike-fender" d="M540 298 Q580 268 630 278 L650 308 Z" />
+
+              <!-- exhaust -->
+              <path class="bike-exhaust" d="M310 332 Q330 362 390 357 L420 372 Z" />
+              <path class="bike-muffler" d="M385 348 L420 362 L425 372 L390 358 Z" />
+            </svg>
+
             <p class="hero-art__caption"><span>THE MACHINE</span> Honda H’ness CB350 · one rider’s road notes</p>
 
             <div class="hotspot hotspot--one">
