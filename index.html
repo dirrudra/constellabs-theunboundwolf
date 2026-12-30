@@ -108,8 +108,8 @@
               role="img"
               aria-labelledby="bike-title bike-desc"
             >
-              <title id="bike-title">Illustration of a black retro motorcycle with a tall windscreen, top box, and saddle bags</title>
-              <desc id="bike-desc">A cream-and-teal line illustration inspired by a Honda H’ness CB350, parked at dusk with a winding teal route behind it.</desc>
+              <title id="bike-title">Side-view line art motorcycle</title>
+              <desc id="bike-desc">A clean side-profile line drawing of a motorcycle in cream and teal, drawn with the H’ness CB350 spirit.</desc>
               <defs>
                 <radialGradient id="hero-aura" cx="50%" cy="50%" r="50%">
                   <stop offset="0" stop-color="#2e8b7f" stop-opacity=".36" />
@@ -121,17 +121,13 @@
                   <stop offset=".45" stop-color="#7bd1c4" stop-opacity=".55" />
                   <stop offset="1" stop-color="#2e8b7f" stop-opacity="0" />
                 </radialGradient>
-                <linearGradient id="windscreen-fill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0" stop-color="#7bd1c4" stop-opacity=".24" />
-                  <stop offset="1" stop-color="#2e8b7f" stop-opacity=".06" />
-                </linearGradient>
                 <g id="bike-wheel">
-                  <circle class="bike-tire" r="82" />
-                  <circle class="bike-sidewall" r="68" />
-                  <circle class="bike-rim" r="54" />
-                  <path class="bike-spokes" d="M0-50V-14M0 50V14M-50 0H-14M50 0H14M-35-35L-17-17M35 35L17 17M-35 35L-17 17M35-35L17-17M-19-46L-8-14M19-46L8-14M-19 46L-8 14M19 46L8 14M-46-19L-14-8M46-19L14-8M-46 19L-14 8M46 19L14 8" />
+                  <circle class="bike-tire" r="70" />
+                  <circle class="bike-sidewall" r="56" />
+                  <circle class="bike-rim" r="44" />
+                  <path class="bike-spokes" d="M0-44V-12M0 44V12M-44 0H-12M44 0H12M-31-31L-17-17M31 31L17 17M-31 31L-17 17M31-31L17-17M-17-40L-7-12M17-40L7-12M-17 40L-7 12M17 40L7 12M-40-17L-12-7M40-17L12-7M-40 17L-12 7M40 17L12 7" />
                   <circle class="bike-hub" r="10" />
-                  <circle class="bike-hub-core" r="3.5" />
+                  <circle class="bike-hub-core" r="4" />
                 </g>
               </defs>
 
@@ -154,90 +150,65 @@
 
               <g class="bike-drawing">
                 <!-- wheels -->
-                <use href="#bike-wheel" x="202" y="352" />
-                <use href="#bike-wheel" x="558" y="352" />
-                <circle class="bike-sprocket" cx="202" cy="352" r="25" />
+                <use href="#bike-wheel" x="200" y="352" />
+                <use href="#bike-wheel" x="560" y="352" />
+                <circle class="bike-sprocket" cx="300" cy="348" r="14" />
 
-                <!-- rear fender, swingarm, suspension -->
-                <path class="bike-fender" d="M116 344C112 294 148 260 198 258C244 256 280 278 298 306" />
-                <path class="bike-line" d="M202 352L344 340M210 364L350 354" />
-                <path class="bike-chain" d="M206 331L356 350M214 373L360 362" />
-                <path class="bike-shock" d="M272 300L238 380" />
-                <path class="bike-detail" d="M260 302L284 309M254 315L278 322M248 328L272 335M242 341L266 348M236 354L260 361M230 367L254 374" />
+                <!-- drive chain -->
+                <path class="bike-chain" d="M200 352 L560 352" />
 
-                <!-- top box and rack -->
-                <path class="bike-line" d="M134 222L168 252M218 222L228 252" />
-                <rect class="bike-body" x="108" y="132" width="128" height="88" rx="18" />
-                <path class="bike-seam" d="M112 162H232" />
-                <path class="bike-seam" d="M124 144H218" opacity=".55" />
-                <rect class="bike-accent" x="170" y="138" width="10" height="76" rx="5" />
-                <path class="bike-seam" d="M126 208H226" opacity=".5" />
+                <!-- front fork tubes -->
+                <path class="bike-fork" d="M200 352 L212 292" />
+                <path class="bike-fork" d="M210 352 L222 288" />
 
-                <!-- frame, engine, exhaust -->
-                <path class="bike-line" d="M494 248L446 328M410 290L352 300M356 300L346 338" />
-                <path class="bike-body" d="M394 334L401 286C402 280 407 276 413 276H438C445 276 449 281 448 288L440 334Z" />
-                <path class="bike-seam" d="M399 298H447M397 309H446M395 320H443" />
-                <circle class="bike-body" cx="392" cy="364" r="52" />
-                <circle class="bike-seam" cx="392" cy="364" r="38" />
-                <circle class="bike-hub" cx="392" cy="364" r="13" />
-                <path class="bike-seam" d="M356 364H428M392 330V398" opacity=".4" />
-                <circle class="bike-accent-dot" cx="392" cy="364" r="4" />
+                <!-- steering head -->
+                <path class="bike-line" d="M222 288 L230 262" />
 
-                <path class="bike-exhaust" d="M444 342C472 356 468 390 426 398C400 403 378 401 362 399" />
-                <path class="bike-muffler" d="M360 384L246 376C234 375 230 393 242 398L360 412Z" />
-                <path class="bike-glint" d="M254 388L352 401" />
-                <path class="bike-line" d="M236 380L222 380M240 396L228 400" />
-                <path class="bike-line" d="M348 388L372 392M326 370L304 430M322 374L310 396" />
+                <!-- handlebars -->
+                <path class="bike-line" d="M230 262 L300 252" />
+                <path class="bike-line" d="M266 252 L266 230" />
+                <path class="bike-grip" d="M300 252 L316 248" />
 
-                <!-- seat and side panel -->
-                <path class="bike-body" d="M230 250C232 236 244 228 260 227L330 224C348 224 360 232 366 246L356 262L236 264Z" />
-                <path class="bike-glint" d="M244 238L346 235" />
-                <path class="bike-body" d="M284 264L350 260L342 292L276 294Z" />
-                <ellipse class="bike-accent" cx="313" cy="276" rx="21" ry="9" />
-                <path class="bike-detail" d="M301 276H325" />
+                <!-- mirror -->
+                <path class="bike-line" d="M266 230 L272 212" />
+                <ellipse class="bike-mirror" cx="278" cy="204" rx="12" ry="8" transform="rotate(-15 278 204)" />
 
-                <!-- saddle bag -->
-                <path class="bike-body" d="M124 278H238C250 278 258 287 258 299V340C258 354 248 364 234 364H130C118 364 108 354 108 342V294C108 285 115 278 124 278Z" />
-                <path class="bike-seam" d="M118 300H248" />
-                <path class="bike-panel" d="M124 330L198 298H252V312L190 340H120Z" />
-                <ellipse class="bike-badge" cx="158" cy="330" rx="19" ry="10" />
-                <path class="bike-seam" d="M150 330H166" />
-                <path class="bike-seam" d="M132 286C128 308 128 336 134 356M234 286C238 300 238 320 234 338" opacity=".45" />
+                <!-- headlight -->
+                <circle class="bike-headlamp" cx="178" cy="342" r="26" />
+                <circle class="bike-headlamp-glass" cx="178" cy="342" r="18" />
+                <circle class="bike-headlamp-dot" cx="178" cy="342" r="6" />
+                <path class="bike-line" d="M154 344H144" />
+
+                <!-- front fender -->
+                <path class="bike-fender" d="M140 300 Q172 266 212 276 L200 290 Z" />
+
+                <!-- frame -->
+                <path class="bike-line" d="M230 262 L280 312 L320 302 L330 332" />
+                <path class="bike-line" d="M230 262 L340 250 L370 262" />
+                <path class="bike-line" d="M370 262 L520 262 L510 302 L490 312" />
+
+                <!-- engine block -->
+                <path class="bike-body" d="M280 312 Q320 342 360 312 Q340 290 280 290 Z" />
+                <path class="bike-detail" d="M290 300 Q320 306 350 300" />
 
                 <!-- fuel tank -->
-                <path class="bike-body" d="M352 250C364 232 392 226 420 226C446 226 466 234 478 248C486 258 482 268 468 274C440 286 390 288 360 274C350 268 348 258 352 250Z" />
-                <path class="bike-glint" d="M374 242C396 232 434 230 458 240" />
-                <ellipse class="bike-cap" cx="440" cy="232" rx="9" ry="4" />
-                <text class="bike-wordmark" x="416" y="266" text-anchor="middle" transform="rotate(-2 416 266)">HONDA</text>
+                <path class="bike-body" d="M330 248 Q360 218 400 238 Q440 250 420 288 L330 288 Z" />
+                <path class="bike-glint" d="M350 236 Q385 224 420 236" />
+                <ellipse class="bike-cap" cx="400" cy="230" rx="10" ry="5" />
 
-                <!-- handlebars and mirror -->
-                <path class="bike-line" d="M512 208C492 194 470 190 448 190" />
-                <path class="bike-grip" d="M448 190L426 185" />
-                <path class="bike-detail" d="M482 196L456 180M472 193L458 205" />
-                <path class="bike-line" d="M482 190L456 140" />
-                <ellipse class="bike-mirror" cx="448" cy="126" rx="18" ry="12" transform="rotate(-22 448 126)" />
-                <path class="bike-glint" d="M438 124C442 118 450 115 458 117" />
+                <!-- seat -->
+                <path class="bike-body" d="M420 288 Q480 272 540 280 L550 292 L430 292 Z" />
+                <path class="bike-seam" d="M440 290 Q480 286 520 290" />
 
-                <!-- windscreen -->
-                <path class="bike-glass" d="M494 214C480 172 478 118 494 86C506 62 536 58 552 76C570 98 568 164 552 216C534 206 512 204 494 214Z" />
-                <path class="bike-glass-shine" d="M504 196C496 158 496 118 506 92" />
-                <path class="bike-glass-shine" d="M536 86C544 106 546 136 540 168" opacity=".45" />
+                <!-- rear shock -->
+                <path class="bike-shock" d="M480 262 L505 322" />
 
-                <!-- front fork and fender -->
-                <path class="bike-fork" d="M498 242L548 348M510 238L560 344" />
-                <path class="bike-glass-shine" d="M505 254L542 346" opacity=".5" />
-                <path class="bike-detail" d="M508 292L522 288M514 306L528 302M520 320L534 316M526 334L540 330" opacity=".55" />
-                <path class="bike-fender" d="M492 306C506 274 548 256 588 268C612 276 628 294 636 316" />
-                <path class="bike-glass-shine" d="M508 300C522 280 550 268 580 276" />
+                <!-- rear fender -->
+                <path class="bike-fender" d="M560 298 Q600 268 650 278 L670 308 Z" />
 
-                <!-- headlamp -->
-                <circle class="bike-headlamp" cx="514" cy="222" r="30" />
-                <circle class="bike-headlamp-glass" cx="514" cy="222" r="22" />
-                <path class="bike-glint" d="M502 214C508 208 518 206 526 210" />
-                <circle class="bike-headlamp-dot" cx="514" cy="222" r="6" />
-                <path class="bike-line" d="M486 224H472" />
-                <circle class="bike-signal" cx="556" cy="236" r="7" />
-                <path class="bike-detail" d="M548 234L544 238" />
+                <!-- exhaust -->
+                <path class="bike-exhaust" d="M320 332 Q340 362 400 357 L430 372 Z" />
+                <path class="bike-muffler" d="M395 348 L430 362 L435 372 L400 358 Z" />
               </g>
             </svg>
             <p class="hero-art__caption"><span>THE MACHINE</span> Honda H’ness CB350 · one rider’s road notes</p>
