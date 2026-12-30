@@ -970,12 +970,14 @@ h2 em {
 
 .hero-art__bike-image {
   position: absolute;
-  top: 8%;
-  left: 0;
-  width: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(82vw, 720px);
+  max-height: 72vh;
   height: auto;
   object-fit: contain;
   z-index: 2;
+  bottom: 6%;
 }
 
 .hero-art__bike--light {
@@ -3004,9 +3006,8 @@ body:has(dialog[open]) {
   }
 
   .hero-art__bike-image {
-    top: 5%;
-    left: -6%;
-    width: 112%;
+    bottom: 4%;
+    width: min(92vw, 360px);
   }
 
   .hero-art__coordinates {
