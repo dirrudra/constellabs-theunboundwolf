@@ -978,6 +978,18 @@ h2 em {
   z-index: 2;
 }
 
+.hero-art__bike--light {
+  display: none;
+}
+
+[data-theme="light"] .hero-art__bike--dark {
+  display: none;
+}
+
+[data-theme="light"] .hero-art__bike--light {
+  display: block;
+}
+
 .bike-route {
   fill: none;
   stroke: var(--bike-route);
